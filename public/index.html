@@ -24,7 +24,7 @@
   #topics button[aria-pressed="true"] { background: #4b4bd6; color: #fff; }
   .mode { display: flex; align-items: center; gap: .4rem; justify-content: flex-end; font-size: .95rem; }
   .mode input { width: 1.2rem; height: 1.2rem; }
-  svg { width: 100%; height: auto; display: block; touch-action: manipulation; overflow: visible; }
+  svg { width: 100%; height: auto; display: block; touch-action: manipulation; }
   svg text { font-size: 21px; font-weight: 600; paint-order: stroke; stroke: #fff; stroke-width: 4px; stroke-linejoin: round; }
   .side { stroke: #333; stroke-width: 3; stroke-linecap: round; }
   .on.a { stroke: #d33; } .on.b { stroke: #27c; } .on.c { stroke: #2a2; }
@@ -64,11 +64,21 @@
   <button type="button" data-topic="sin">Sinussatz</button>
   <button type="button" data-topic="cos">Kosinussatz</button>
   <button type="button" data-topic="mix">Gemischt</button>
+  <button type="button" data-topic="story">Textaufgaben</button>
 </nav>
 
 <details class="card">
   <summary>Merkhilfe</summary>
-  <div data-for="rt">
+  <div data-for="story">
+    <p><b>Textaufgaben – so gehst du vor:</b> Skizze ansehen, rechtwinkliges Dreieck suchen, gegebene und gesuchte Größen markieren, dann die passende Formel wählen.</p>
+    <ul>
+      <li><b>Höhenwinkel</b>: von der Waagerechten aus nach <b>oben</b> gemessen.</li>
+      <li><b>Tiefenwinkel</b>: von der Waagerechten aus nach <b>unten</b> gemessen. Unten im Dreieck taucht er als gleich großer Wechselwinkel wieder auf.</li>
+      <li><b>Steigung in %</b> = Höhe / waagerechte Strecke · 100, also $p = 100 \cdot \tan(\alpha)$.</li>
+      <li>Kein rechter Winkel im Dreieck? Dann Sinussatz oder Kosinussatz.</li>
+    </ul>
+  </div>
+  <div data-for="rt story">
     <p><b>SOH CAH TOA</b> gilt nur im <b>rechtwinkligen Dreieck</b>. Die Seiten werden aus Sicht des Winkels α benannt:</p>
     <ul>
       <li><b class="t-c">Hypotenuse</b>: die längste Seite, liegt gegenüber dem rechten Winkel.</li>
@@ -81,16 +91,16 @@
       <div><b>TOA</b><br>$\displaystyle\tan(\alpha) = \frac{\color{#d33}\text{Gegenkathete}}{\color{#27c}\text{Ankathete}}$</div>
     </div>
   </div>
-  <div data-for="sin cos mix">
+  <div data-for="sin cos mix story">
     <p>In jedem Dreieck (auch ohne rechten Winkel) gehört zu jeder Seite <b>der Winkel, der ihr gegenüberliegt</b>:
       <b class="t-a">a ↔ α</b>, <b class="t-b">b ↔ β</b>, <b class="t-c">c ↔ γ</b> – im Bild in derselben Farbe.</p>
   </div>
-  <div data-for="sin mix">
+  <div data-for="sin mix story">
     <p><b>Sinussatz</b></p>
     <div class="formel">$\displaystyle \color{#d33}\frac{a}{\sin(\alpha)} \color{#222} = \color{#27c}\frac{b}{\sin(\beta)} \color{#222} = \color{#2a2}\frac{c}{\sin(\gamma)}$</div>
     <p>Wann? Du kennst ein <b>komplettes Paar</b> (eine Seite und ihren Gegenwinkel) und noch eine Seite oder einen Winkel.</p>
   </div>
-  <div data-for="cos mix">
+  <div data-for="cos mix story">
     <p><b>Kosinussatz</b></p>
     <div class="formel">$\color{#d33}a^2\color{#222} = b^2 + c^2 - 2 \cdot b \cdot c \cdot \cos(\color{#d33}\alpha\color{#222})$</div>
     <p>Genauso für b² (mit β) und c² (mit γ): links steht die Seite, im cos ihr Gegenwinkel.</p>
@@ -138,7 +148,6 @@ const any = arr => arr[Math.floor(Math.random() * arr.length)];
 const shuffle = arr => arr.sort(() => Math.random() - .5); // ponytail: biased sort-shuffle, fine for 3 items
 const r1 = x => Math.round(x * 10) / 10;
 const fmt = x => x.toLocaleString('de-DE', { maximumFractionDigits: 2 });
-const show = (k, x) => fmt(x) + (isAng(k) ? '°' : ' cm');
 // LaTeX helpers. Formulas are wrapped in $…$ and rendered by KaTeX.
 const T = k => ({ 'α': '\\alpha', 'β': '\\beta', 'γ': '\\gamma' }[k] || k);
 const M = s => `$${s}$`;
@@ -270,8 +279,8 @@ const GEN = {
     };
   },
 
-  cosSide() {
-    const tri = randTri(), [p, q, r] = shuffle(['a', 'b', 'c']), P = OPP[p];
+  cosSide(tri = randTri(), [p, q, r] = shuffle(['a', 'b', 'c'])) {
+    const P = OPP[p];
     const inner = (T, v) => v[q] ** 2 + v[r] ** 2 - 2 * v[q] * v[r] * T.cos(v[P]);
     const body = N => `${N(q)}^2 + ${N(r)}^2 - 2${dot}${N(q)}${dot}${N(r)}${dot}${tr('cos', N(P))}`;
     const rhs = N => `\\sqrt{${body(N)}}`;
@@ -296,8 +305,8 @@ const GEN = {
     };
   },
 
-  cosAngle() {
-    const tri = randTri(), [p, q, r] = shuffle(['a', 'b', 'c']), P = OPP[p], cP = tr('cos', T(P));
+  cosAngle(tri = randTri(), [p, q, r] = shuffle(['a', 'b', 'c'])) {
+    const P = OPP[p], cP = tr('cos', T(P));
     const ratio = v => (v[q] ** 2 + v[r] ** 2 - v[p] ** 2) / (2 * v[q] * v[r]);
     const frac = (N, top = `${N(q)}^2 + ${N(r)}^2 - ${N(p)}^2`) => fr(top, `2${dot}${N(q)}${dot}${N(r)}`);
     const rhs = N => inv('cos', frac(N));
@@ -321,24 +330,321 @@ const GEN = {
   },
 };
 
-const KINDS = { rt: ['rt'], sin: ['sinSide', 'sinAngle'], cos: ['cosSide', 'cosAngle'], mix: ['sinSide', 'sinAngle', 'cosSide', 'cosAngle'] };
+// ---------- Textaufgaben ----------
+const ft = x => fmt(x).replace(',', '{,}');
+const vu = (p, q) => { const d = Math.hypot(q[0] - p[0], q[1] - p[1]); return [(q[0] - p[0]) / d, (q[1] - p[1]) / d]; };
+const va = (p, u, f) => [p[0] + u[0] * f, p[1] + u[1] * f];
+const bis = (V, U1, U2) => vu([0, 0], [vu(V, U1)[0] + vu(V, U2)[0], vu(V, U1)[1] + vu(V, U2)[1]]);
+// Small SVG kit for the story sketches (viewBox 460×320, schematic, not to scale)
+const SV = {
+  ln: (p, q, st = 'stroke:#333;stroke-width:3') => `<line x1="${p[0]}" y1="${p[1]}" x2="${q[0]}" y2="${q[1]}" style="${st};stroke-linecap:round"/>`,
+  dash: (p, q) => SV.ln(p, q, 'stroke:#555;stroke-width:2;stroke-dasharray:7 5'),
+  tx: (p, s, a = 'middle') => `<text x="${p[0]}" y="${p[1]}" text-anchor="${a}" dominant-baseline="middle">${s}</text>`,
+  arc: (V, U1, U2, r = 34) => { const u1 = vu(V, U1), u2 = vu(V, U2), sw = u1[0] * u2[1] - u1[1] * u2[0] > 0 ? 1 : 0;
+    return `<path d="M${V} L${va(V, u1, r)} A${r},${r} 0 0 ${sw} ${va(V, u2, r)} Z" class="arc n"/>`; },
+  rt: (C, A, B, m = 14) => { const a = vu(C, A), b = vu(C, B);
+    return `<polyline points="${[va(C, a, m), va(va(C, a, m), b, m), va(C, b, m)].join(' ')}" fill="none" stroke="#333" stroke-width="1.5"/>`; },
+  box: (x, y, w, h, fill) => `<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="${fill}" stroke="#888"/>`,
+  ground: y => `<rect x="0" y="${y}" width="460" height="${320 - y}" fill="#e8f0dc"/>` + SV.ln([0, y], [460, y], 'stroke:#7a9a5a;stroke-width:2'),
+};
+const angText = (V, U1, U2, s, d = 62) => SV.tx(va(V, bis(V, U1, U2), d), s);
+const choiceT = (q, right, wrong) => ({ q, done: right, opts: shuffle([{ t: right, ok: true }, ...wrong.map(([t, why]) => ({ t, why }))]) });
+const role = (q, right, why) => choiceT(q, right, ['Hypotenuse', 'Gegenkathete', 'Ankathete'].filter(x => x !== right).map(x => [x, why]));
+const satzStep = sin => ({ q: 'Welcher Satz passt zu dieser Aufgabe?', done: sin ? 'Sinussatz' : 'Kosinussatz', opts: [
+  { t: 'Sinussatz', ok: sin, why: 'Für den Sinussatz brauchst du ein komplettes Paar: eine Seite und den Winkel gegenüber. Das hast du hier nicht.' },
+  { t: 'Kosinussatz', ok: !sin, why: 'Du kennst ein komplettes Paar (Seite + Gegenwinkel) – das ist der Fall für den Sinussatz!' }] });
+
+Object.assign(GEN, {
+  // 1. Steigung in Prozent <-> Steigungswinkel
+  s1() {
+    const kind = any(['angle', 'percent', 'height']);
+    let p, α, Lr, o;
+    if (kind === 'angle') {
+      const car = Math.random() < .5; p = car ? ri(40, 100) : ri(8, 25);
+      o = { v: { p }, given: ['p'], want: 'α', label: () => 'den Steigungswinkel α',
+        story: car ? `Ein Geländewagen schafft laut Hersteller eine maximale Steigung von <b>${p} %</b>. Welchem Steigungswinkel α entspricht das?`
+                   : `An einer Bergstraße steht ein Schild: <b>${p} % Steigung</b>. Das heißt: Auf 100 m waagerechter Strecke steigt die Straße um ${p} m. Wie groß ist der Steigungswinkel α?`,
+        calc: (T, v) => T.atan(v.p / 100), rhs: N => inv('tan', fr(N('p'), 100)),
+        steps: [choiceT('Steigung in % heißt: Höhe pro 100 m <b>waagerechter</b> Strecke. Welche Gleichung passt?', D('\\tan(\\alpha) = \\frac{p}{100}'),
+            [[D('\\sin(\\alpha) = \\frac{p}{100}'), 'Die 100 m sind waagerecht gemessen (Ankathete), nicht entlang der Straße. Gegenkathete / Ankathete → tan.'],
+             [D('\\cos(\\alpha) = \\frac{p}{100}'), 'Die Höhe liegt α gegenüber (Gegenkathete), die waagerechte Strecke liegt an α an (Ankathete) → tan.']]),
+          choiceT('Stelle nach α um:', D(`\\alpha = ${inv('tan', '\\frac{p}{100}')}`),
+            [[D('\\alpha = \\tan\\left(\\frac{p}{100}\\right)'), 'Für den Winkel brauchst du die Umkehrfunktion tan⁻¹.'],
+             [D('\\alpha = \\frac{p}{100} \\cdot 90^\\circ'), 'Prozent und Grad sind nicht proportional – du brauchst tan⁻¹.']])],
+        hints: [`Steigungsdreieck: 100 m waagerecht (Ankathete), ${p} m hoch (Gegenkathete), α unten am Anfang der Straße.`,
+          `Gegenkathete / Ankathete: ${D(`\\tan(\\alpha) = \\frac{${p}}{100}`)}`, `Umkehrfunktion: ${D(`\\alpha = ${inv('tan', `\\frac{${p}}{100}`)}`)}`],
+        traps: [[v => v.p / 100, `Das ist erst ${M('\\tan(\\alpha)')}. Jetzt noch ${M('\\tan^{-1}')} (SHIFT + tan) anwenden!`],
+          [v => DEG.asin(v.p / 100), `Du hast ${M('\\sin^{-1}')} benutzt. Steigung ist Höhe durch <b>waagerechte</b> Strecke → ${M('\\tan^{-1}')}.`]] };
+    } else if (kind === 'percent') {
+      α = ri(10, 25);
+      o = { v: { α }, given: ['α'], want: 'p', unit: { p: ' %' }, label: () => 'die Steigung p',
+        story: any([`Eine Zahnradbahn fährt mit einem Steigungswinkel von <b>${α}°</b> den Berg hinauf. Wie groß ist die Steigung p in Prozent?`,
+          `Eine Skateboard-Rampe hat einen Steigungswinkel von <b>${α}°</b>. Wie viel Prozent Steigung p sind das?`]),
+        calc: (T, v) => 100 * T.tan(v.α), rhs: N => `100 \\cdot ${tr('tan', N('α'))}`,
+        steps: [choiceT('Steigung in % heißt: Höhe pro 100 m <b>waagerechter</b> Strecke. Welche Gleichung passt?', D('\\tan(\\alpha) = \\frac{p}{100}'),
+            [[D('\\sin(\\alpha) = \\frac{p}{100}'), 'Die 100 m sind waagerecht gemessen (Ankathete). Gegenkathete / Ankathete → tan.'],
+             [D('\\tan(\\alpha) = \\frac{100}{p}'), 'tan(α) = Gegenkathete / Ankathete = Höhe / 100.']]),
+          choiceT('Stelle nach p um:', D('p = 100 \\cdot \\tan(\\alpha)'),
+            [[D('p = \\frac{\\tan(\\alpha)}{100}'), 'Mal 100 auf beiden Seiten – nicht geteilt.'], [D('p = 100 \\cdot \\sin(\\alpha)'), 'In der Gleichung steht tan, nicht sin.']])],
+        hints: ['Steigungsdreieck: 100 m waagerecht (Ankathete), p m hoch (Gegenkathete).', `Also ${D('\\tan(\\alpha) = \\frac{p}{100}')}`, `Mal 100: ${D(`p = 100 \\cdot \\tan(${α}^\\circ)`)}`],
+        traps: [[v => DEG.tan(v.α), 'Das ist tan(α) als Dezimalzahl. Mal 100 ergibt Prozent!'],
+          [v => 100 * DEG.sin(v.α), 'Steigung ist Höhe durch <b>waagerechte</b> Strecke → tan, nicht sin.']] };
+    } else {
+      p = ri(20, 40); Lr = ri(3, 15) * 100;
+      o = { v: { p, L: Lr }, given: ['p', 'L'], want: 'h', label: () => 'den Höhenunterschied h',
+        story: `Eine Skipiste hat ein Gefälle von <b>${p} %</b>. Ein Abschnitt ist <b>${Lr} m</b> lang – gemessen <b>entlang der Piste</b>. Wie groß ist der Höhenunterschied h auf diesem Abschnitt?`,
+        calc: (T, v) => v.L * T.sin(T.atan(v.p / 100)),
+        rhs: N => `${N('L')} \\cdot \\sin\\left(${inv('tan', fr(N('p'), 100))}\\right)`,
+        steps: [choiceT('Schritt 1: Berechne zuerst den Gefällewinkel α.', D(`\\alpha = ${inv('tan', '\\frac{p}{100}')}`),
+            [[D(`\\alpha = ${inv('sin', '\\frac{p}{100}')}`), 'p % bezieht sich auf die waagerechte Strecke → tan⁻¹.'], [D('\\alpha = \\frac{p}{100}'), 'Das ist kein Winkel – du brauchst tan⁻¹.']]),
+          choiceT('Schritt 2: Die Piste L ist die Hypotenuse, h liegt α gegenüber. Welche Formel?', D('h = L \\cdot \\sin(\\alpha)'),
+            [[D('h = L \\cdot \\cos(\\alpha)'), 'cos gehört zur Ankathete (waagerecht). h ist die Gegenkathete → sin.'], [D('h = L \\cdot \\tan(\\alpha)'), 'L ist die Hypotenuse → sin, nicht tan.']])],
+        hints: ['Achtung: L ist schräg gemessen (Hypotenuse), die Prozentangabe gilt aber für die waagerechte Strecke. Rechne in zwei Schritten.',
+          `Winkel: ${D(`\\alpha = ${inv('tan', `\\frac{${p}}{100}`)} \\approx ${ft(DEG.atan(p / 100))}^\\circ`)}`, `Höhe: ${D('h = L \\cdot \\sin(\\alpha)')}`],
+        traps: [[v => v.L * v.p / 100, 'Fast! L · p / 100 stimmt nur, wenn L waagerecht gemessen ist. L ist aber schräg – erst α ausrechnen, dann h = L · sin(α).'],
+          [v => v.L * DEG.cos(DEG.atan(v.p / 100)), 'Das ist die waagerechte Strecke (cos). Gesucht ist die Höhe → sin.']] };
+    }
+    const a = kind === 'percent' ? α : DEG.atan(p / 100);
+    const hp = Math.min(200, 340 * DEG.tan(a)), A = [60, 260], B = [60 + hp / DEG.tan(a), 260], H = [B[0], 260 - hp];
+    o.sketch = (v, L) => SV.ground(260) + `<polygon points="${[A, B, H].join(' ')}" fill="#eef0ff"/>` +
+      SV.ln(A, H, 'stroke:#666;stroke-width:8') + SV.dash(B, H) + SV.rt(B, A, H) + SV.arc(A, B, H) +
+      SV.tx([A[0] - 4, 284], L('α'), 'start') +
+      (kind === 'height' ? SV.tx(va(va(A, vu(A, H), Math.hypot(H[0] - A[0], H[1] - A[1]) / 2), [-.45, -.9], 22), L('L'), 'end') + SV.tx([B[0] + 12, (B[1] + H[1]) / 2], L('h'), 'start')
+        : SV.tx([(A[0] + B[0]) / 2 + 40, 308], kind === 'angle' ? '100 m' : 'waagerecht') + SV.tx([B[0] + 12, (B[1] + H[1]) / 2], kind === 'angle' ? `${fmt(v.p)} m` : 'Höhe', 'start')) +
+      SV.tx([110, 40], L('p'), 'start');
+    return { kind: 'story', unit: { p: ' %' }, ...o };
+  },
+
+  // 2. Höhe mit Winkelmessgerät (Augenhöhe nicht vergessen)
+  s2() {
+    const [nom, gen] = any([['das Gebäude', 'eines Gebäudes'], ['der Kirchturm', 'eines Kirchturms'], ['der Baum', 'eines Baums'], ['der Fahnenmast', 'eines Fahnenmasts']]);
+    const d = ri(3, 15) * 10, e = r1(rnd(1.5, 1.75)), α = ri(15, 55);
+    const E = [70, 228], hx = Math.min(185, 230 * DEG.tan(α)), F = [300, 228], R = [300, 228 - hx];
+    return { kind: 'story', v: { d, e, α }, given: ['d', 'e', 'α'], want: 'H', label: () => 'die Höhe H',
+      story: `Du stehst <b>${d} m</b> vom Fußpunkt ${gen} entfernt. Mit einem Winkelmessgerät in Augenhöhe (<b>${fmt(e)} m</b> über dem Boden) misst du den Höhenwinkel zur Spitze: <b>α = ${α}°</b>. Wie hoch ist ${nom} (H)?`,
+      calc: (T, v) => v.d * T.tan(v.α) + v.e, rhs: N => `${N('d')} \\cdot ${tr('tan', N('α'))} + ${N('e')}`,
+      steps: [choiceT('Schritt 1: Das rechtwinklige Dreieck beginnt in Augenhöhe. Wie berechnest du das Stück x vom Auge bis zur Spitze?', D('x = d \\cdot \\tan(\\alpha)'),
+          [[D('x = d \\cdot \\sin(\\alpha)'), 'd ist waagerecht (Ankathete), nicht die Hypotenuse. Gegenkathete / Ankathete → tan.'],
+           [D('x = \\frac{d}{\\tan(\\alpha)}'), 'tan(α) = x / d. Mal d auf beiden Seiten: x = d · tan(α).']]),
+        choiceT('Schritt 2: Wie bekommst du die ganze Höhe H?', D('H = x + e'),
+          [[D('H = x'), 'x beginnt erst in Augenhöhe! Das Stück e bis zum Boden fehlt noch.'], [D('H = x - e'), 'Die Augenhöhe liegt unter dem Dreieck – sie muss dazu, nicht weg.']])],
+      hints: ['Das rechtwinklige Dreieck liegt <b>über</b> der Augenhöhe: waagerecht d (Ankathete), senkrecht x (Gegenkathete).',
+        D(`x = d \\cdot \\tan(\\alpha) = ${d} \\cdot \\tan(${α}^\\circ) \\approx ${ft(d * DEG.tan(α))}`), `Zum Schluss die Augenhöhe addieren: ${D('H = x + e')}`],
+      traps: [[v => v.d * DEG.tan(v.α), `Du hast die Augenhöhe vergessen! Addiere noch ${fmt(e)} m.`],
+        [v => v.d * DEG.sin(v.α) + v.e, 'sin passt hier nicht: d ist die Ankathete → tan.'], [v => v.d * DEG.tan(v.α) - v.e, 'Die Augenhöhe muss addiert werden, nicht abgezogen.']],
+      sketch: (v, L) => SV.ground(270) + SV.box(300, R[1], 70, 270 - R[1], '#dcdcec') +
+        SV.ln([70, 270], [70, 236], 'stroke:#333;stroke-width:4') + `<circle cx="70" cy="${E[1] - 4}" r="9" fill="#f5c9a0" stroke="#333"/>` +
+        SV.dash(E, F) + SV.ln(E, R, 'stroke:#4b4bd6;stroke-width:2.5') + SV.rt(F, E, R) + SV.arc(E, F, R, 40) +
+        angText(E, F, R, L('α'), 78) + SV.tx([185, 294], L('d')) + SV.tx([56, 252], L('e'), 'end') +
+        SV.tx([288, (R[1] + F[1]) / 2], 'x', 'end') + SV.tx([380, (R[1] + 270) / 2], L('H'), 'start') };
+  },
+
+  // 3. Tiefenwinkel: Leuchtturm und Schiff
+  s3() {
+    const dist = Math.random() < .5, β = dist ? ri(5, 20) : ri(3, 15);
+    const h = dist ? ri(30, 120) : undefined, s = dist ? undefined : ri(4, 20) * 50;
+    const Tp = [145, 75], S = [390, 248], Hz = [430, 75];
+    const o = dist
+      ? { v: { h, β }, given: ['h', 'β'], want: 's', label: () => 'die Entfernung s',
+          story: `Von der Spitze eines <b>${h} m</b> hohen Leuchtturms siehst du ein Schiff unter einem Tiefenwinkel von <b>β = ${β}°</b>. Wie weit ist das Schiff vom Fuß des Leuchtturms entfernt (s)?`,
+          calc: (T, v) => v.h / T.tan(v.β), rhs: N => fr(N('h'), tr('tan', N('β'))),
+          f: choiceT('Beim Schiff gilt tan(β) = h / s. Welche Formel für s stimmt?', D('s = \\frac{h}{\\tan(\\beta)}'),
+            [[D('s = h \\cdot \\tan(\\beta)'), 'tan(β) = h / s. Mal s, dann durch tan(β) teilen: s = h / tan(β).'],
+             [D('s = \\frac{h}{\\sin(\\beta)}'), 'h / sin(β) wäre die Sichtlinie (Hypotenuse), nicht die Entfernung auf dem Wasser.']]),
+          traps: [[v => v.h * DEG.tan(v.β), 'Malnehmen und Teilen vertauscht: s = h / tan(β).']] }
+      : { v: { s, β }, given: ['s', 'β'], want: 'h', label: () => 'die Höhe h',
+          story: `Von der Aussichtsplattform einer Steilküste siehst du ein Boot, das <b>${s} m</b> vom Fuß der Klippe entfernt ist, unter einem Tiefenwinkel von <b>β = ${β}°</b>. Wie hoch liegt die Plattform über dem Wasser (h)?`,
+          calc: (T, v) => v.s * T.tan(v.β), rhs: N => `${N('s')} \\cdot ${tr('tan', N('β'))}`,
+          f: choiceT('Beim Boot gilt tan(β) = h / s. Welche Formel für h stimmt?', D('h = s \\cdot \\tan(\\beta)'),
+            [[D('h = \\frac{s}{\\tan(\\beta)}'), 'tan(β) = h / s. Mal s auf beiden Seiten: h = s · tan(β).'], [D('h = s \\cdot \\sin(\\beta)'), 's ist waagerecht (Ankathete), nicht die Hypotenuse → tan.']]),
+          traps: [[v => v.s / DEG.tan(v.β), 'Malnehmen und Teilen vertauscht: h = s · tan(β).']] };
+    return { kind: 'story', ...o,
+      steps: [choiceT('Der Tiefenwinkel β wird oben von der Waagerechten nach unten gemessen. Wie groß ist der Winkel unten beim Schiff im Dreieck?', 'Auch β (Wechselwinkel)',
+          [['90° − β', 'Die Waagerechte oben und die Wasseroberfläche sind parallel. Die Sichtlinie schneidet beide → Wechselwinkel sind gleich groß.'],
+           ['180° − β', 'Die Waagerechte oben und die Wasseroberfläche sind parallel. Die Sichtlinie schneidet beide → Wechselwinkel sind gleich groß.']]), o.f],
+      hints: ['Das rechtwinklige Dreieck: Höhe h senkrecht, Entfernung s waagerecht auf dem Wasser, dazwischen die Sichtlinie.',
+        'Der Winkel unten beim Schiff ist genauso groß wie der Tiefenwinkel β (Wechselwinkel an Parallelen). Von dort aus: h ist Gegenkathete, s Ankathete.',
+        `Also: ${D(`${o.want} = ${o.rhs(T)}`)}`],
+      sketch: (v, L) => `<rect x="0" y="250" width="460" height="70" fill="#cfe6ff"/>` + SV.box(105, 75, 40, 175, '#f4f4f4') +
+        SV.box(105, 120, 40, 22, '#e55') + SV.box(105, 185, 40, 22, '#e55') +
+        `<polygon points="370,240 420,240 410,254 380,254" fill="#555"/>` + SV.ln([395, 240], [395, 222], 'stroke:#555;stroke-width:3') +
+        SV.dash(Tp, Hz) + SV.ln(Tp, S, 'stroke:#4b4bd6;stroke-width:2.5') + SV.arc(Tp, Hz, S, 60) + SV.arc(S, [145, 248], Tp, 60) +
+        SV.tx([230, 92], L('β'), 'start') + SV.tx([300, 232], 'β', 'start') + SV.tx([95, 165], L('h'), 'end') + SV.tx([258, 285], L('s')) };
+  },
+
+  // 4. Gleitwinkel (Flugzeug) und Steigwinkel (Drohne)
+  s4() {
+    if (Math.random() < .5) {
+      const h = ri(20, 60), α = r1(rnd(3, 6)), P = [100, 175], D0 = [410, 265];
+      return { kind: 'story', v: { h, α }, given: ['h', 'α'], want: 's', label: () => 'die Strecke über Grund s',
+        story: `Ein Sportflugzeug überfliegt bei der Landung ein <b>${h} m</b> hohes Hindernis. Danach sinkt es geradlinig mit einem Gleitwinkel von <b>α = ${fmt(α)}°</b> bis zum Aufsetzpunkt. Wie lang ist die Strecke über Grund s vom Hindernis bis zum Aufsetzen?`,
+        calc: (T, v) => v.h / T.tan(v.α), rhs: N => fr(N('h'), tr('tan', N('α'))),
+        steps: [choiceT('Am Aufsetzpunkt: h liegt α gegenüber, s liegt waagerecht an α an. Welche Gleichung?', D('\\tan(\\alpha) = \\frac{h}{s}'),
+            [[D('\\sin(\\alpha) = \\frac{h}{s}'), 's ist waagerecht (Ankathete), nicht die Flugbahn. Gegenkathete / Ankathete → tan.'],
+             [D('\\tan(\\alpha) = \\frac{s}{h}'), 'tan(α) = Gegenkathete / Ankathete – und h liegt α gegenüber.']]),
+          choiceT('Stelle nach s um:', D('s = \\frac{h}{\\tan(\\alpha)}'),
+            [[D('s = h \\cdot \\tan(\\alpha)'), 'Mal s, dann durch tan(α) teilen: s = h / tan(α).'], [D('s = \\frac{\\tan(\\alpha)}{h}'), 'h gehört in den Zähler: s = h / tan(α).']])],
+        hints: ['Rechtwinkliges Dreieck: Hindernishöhe h senkrecht, Strecke über Grund s waagerecht, Flugbahn schräg. α liegt am Aufsetzpunkt.',
+          `Gegenkathete / Ankathete: ${D('\\tan(\\alpha) = \\frac{h}{s}')}`, `Umgestellt: ${D('s = \\frac{h}{\\tan(\\alpha)}')} – das Ergebnis ist ziemlich groß, weil α so klein ist!`],
+        traps: [[v => v.h * DEG.tan(v.α), 'Malnehmen und Teilen vertauscht: s = h / tan(α).']],
+        sketch: (v, L) => SV.ground(265) + SV.box(70, 175, 30, 90, '#dcdcec') + SV.ln(P, D0, 'stroke:#4b4bd6;stroke-width:2.5;stroke-dasharray:9 5') +
+          SV.tx([92, 152], '✈', 'middle') + SV.rt([100, 265], P, D0) + SV.arc(D0, [100, 265], P, 70) +
+          SV.tx([300, 246], L('α'), 'end') + SV.tx([60, 220], L('h'), 'end') + SV.tx([255, 290], L('s')) };
+    }
+    const f = ri(5, 30) * 10, α = ri(15, 40), L0 = [60, 265], Dp = va(L0, [DEG.cos(α), -DEG.sin(α)], 300), Ft = [Dp[0], 265];
+    return { kind: 'story', v: { f, α }, given: ['f', 'α'], want: 'h', label: () => 'die Höhe h',
+      story: `Eine Drohne startet vom Boden und fliegt geradlinig unter einem Steigwinkel von <b>α = ${α}°</b> schräg nach oben. Nach <b>${f} m</b> Flugstrecke bleibt sie in der Luft stehen. In welcher Höhe h schwebt sie?`,
+      calc: (T, v) => v.f * T.sin(v.α), rhs: N => `${N('f')} \\cdot ${tr('sin', N('α'))}`,
+      steps: [role('Die Flugstrecke f ist im rechtwinkligen Dreieck die …', 'Hypotenuse', 'f ist die schräge Strecke – die längste Seite, gegenüber dem rechten Winkel.'),
+        choiceT('h liegt α gegenüber. Welche Formel stimmt?', D('h = f \\cdot \\sin(\\alpha)'),
+          [[D('h = f \\cdot \\cos(\\alpha)'), 'cos liefert die waagerechte Strecke. h liegt α gegenüber → sin.'], [D('h = f \\cdot \\tan(\\alpha)'), 'tan braucht die Ankathete – du kennst aber die Hypotenuse f → sin.']])],
+      hints: ['Rechtwinkliges Dreieck: Flugstrecke f schräg (Hypotenuse), Höhe h senkrecht (Gegenkathete von α).', `Gegenkathete / Hypotenuse: ${D('\\sin(\\alpha) = \\frac{h}{f}')}`, `Mal f: ${D('h = f \\cdot \\sin(\\alpha)')}`],
+      traps: [[v => v.f * DEG.cos(v.α), 'Das ist die waagerechte Strecke (cos). Die Höhe liegt α gegenüber → sin.'], [v => v.f * DEG.tan(v.α), 'f ist die Hypotenuse → sin, nicht tan.']],
+      sketch: (v, L) => SV.ground(265) + SV.ln(L0, Dp, 'stroke:#4b4bd6;stroke-width:2.5;stroke-dasharray:9 5') + SV.dash(Dp, Ft) + SV.rt(Ft, L0, Dp) +
+        `<circle cx="${Dp[0]}" cy="${Dp[1]}" r="9" fill="#555"/>` + SV.ln([Dp[0] - 18, Dp[1] - 6], [Dp[0] + 18, Dp[1] - 6], 'stroke:#555;stroke-width:3') +
+        SV.arc(L0, Ft, Dp, 44) + angText(L0, Ft, Dp, L('α'), 80) +
+        SV.tx(va(va(L0, vu(L0, Dp), 150), [-DEG.sin(α), -DEG.cos(α)], 22), L('f'), 'end') + SV.tx([Dp[0] + 14, (Dp[1] + 265) / 2], L('h'), 'start') };
+  },
+
+  // 5. Leiter und Seilbahn
+  s5() {
+    const kind = any(['ladderH', 'ladderA', 'cable']);
+    if (kind === 'cable') {
+      const h = ri(3, 12) * 50, α = ri(15, 35), V = [50, 270], Mt = va(V, [DEG.cos(α), -DEG.sin(α)], 370), K = [Mt[0], 270];
+      return { kind: 'story', v: { h, α }, given: ['h', 'α'], want: 'L', label: () => 'die Seillänge L',
+        story: `Eine Seilbahn überwindet zwischen Tal- und Bergstation einen Höhenunterschied von <b>${h} m</b>. Das Seil ist geradlinig gespannt und steigt unter einem Winkel von <b>α = ${α}°</b>. Wie lang ist das Seil (L)?`,
+        calc: (T, v) => v.h / T.sin(v.α), rhs: N => fr(N('h'), tr('sin', N('α'))),
+        steps: [role('Der Höhenunterschied h ist – vom Winkel α aus gesehen – die …', 'Gegenkathete', 'h liegt dem Winkel α gegenüber, berührt ihn also nicht.'),
+          choiceT('Das Seil L ist die Hypotenuse. Welche Formel für L stimmt?', D('L = \\frac{h}{\\sin(\\alpha)}'),
+            [[D('L = h \\cdot \\sin(\\alpha)'), 'sin(α) = h / L. Mal L, dann durch sin(α) teilen: L = h / sin(α).'], [D('L = \\frac{h}{\\tan(\\alpha)}'), 'h / tan(α) wäre die waagerechte Strecke, nicht das Seil.']])],
+        hints: ['Rechtwinkliges Dreieck: Seil L schräg (Hypotenuse), Höhenunterschied h senkrecht (Gegenkathete von α).', `Gegenkathete / Hypotenuse: ${D('\\sin(\\alpha) = \\frac{h}{L}')}`, `Umgestellt: ${D('L = \\frac{h}{\\sin(\\alpha)}')}`],
+        traps: [[v => v.h * DEG.sin(v.α), 'Malnehmen und Teilen vertauscht: L = h / sin(α).'], [v => v.h / DEG.tan(v.α), 'Das ist die waagerechte Strecke (tan). Das Seil ist die Hypotenuse → sin.']],
+        sketch: (v, L) => `<polygon points="0,320 0,${V[1] + 4} ${Mt[0]},${Mt[1] + 20} 460,${Mt[1] + 30} 460,320" fill="#e8f0dc" stroke="#7a9a5a" stroke-width="2"/>` +
+          SV.box(V[0] - 14, V[1] - 22, 28, 22, '#dcdcec') + SV.box(Mt[0] - 14, Mt[1] - 22, 28, 22, '#dcdcec') +
+          SV.ln(V, Mt, 'stroke:#222;stroke-width:2') + SV.dash(V, K) + SV.dash(K, Mt) + SV.rt(K, V, Mt) + SV.arc(V, K, Mt, 44) +
+          angText(V, K, Mt, L('α'), 82) + SV.tx(va(va(V, vu(V, Mt), 185), [-DEG.sin(α), -DEG.cos(α)], 26), L('L'), 'end') + SV.tx([Mt[0] + 14, (Mt[1] + 270) / 2], L('h'), 'start') };
+    }
+    const Ll = r1(rnd(4, 8)), α = ri(60, 80), F = [320 - 210 * DEG.cos(α), 265], W = [320, 265 - 210 * DEG.sin(α)], C = [320, 265];
+    const H = kind === 'ladderH';
+    return { kind: 'story', v: { L: Ll, α }, given: ['L', 'α'], want: H ? 'h' : 'a', label: () => H ? 'die Höhe h' : 'den Abstand a',
+      story: `Eine <b>${fmt(Ll)} m</b> lange Leiter lehnt an einer Hauswand. Sie bildet mit dem Boden einen Winkel von <b>α = ${α}°</b>. ` +
+        (H ? 'In welcher Höhe h berührt die Leiter die Wand?' : 'Wie weit steht der Fuß der Leiter von der Wand entfernt (a)?'),
+      calc: H ? (T, v) => v.L * T.sin(v.α) : (T, v) => v.L * T.cos(v.α),
+      rhs: N => `${N('L')} \\cdot ${tr(H ? 'sin' : 'cos', N('α'))}`,
+      steps: [role('Die Leiter ist im rechtwinkligen Dreieck die …', 'Hypotenuse', 'Die Leiter ist die schräge Seite gegenüber dem rechten Winkel zwischen Wand und Boden.'),
+        H ? choiceT('h liegt α gegenüber. Welche Formel stimmt?', D('h = L \\cdot \\sin(\\alpha)'),
+              [[D('h = L \\cdot \\cos(\\alpha)'), 'cos gehört zur Ankathete (am Boden). h liegt α gegenüber → sin.'], [D('h = L \\cdot \\tan(\\alpha)'), 'L ist die Hypotenuse → sin, nicht tan.']])
+          : choiceT('a liegt am Winkel α an. Welche Formel stimmt?', D('a = L \\cdot \\cos(\\alpha)'),
+              [[D('a = L \\cdot \\sin(\\alpha)'), 'sin gehört zur Gegenkathete (an der Wand). a liegt an α an → cos.'], [D('a = \\frac{L}{\\cos(\\alpha)}'), 'cos(α) = a / L. Mal L: a = L · cos(α).']])],
+      hints: [`Rechtwinkliges Dreieck: Leiter L (Hypotenuse), Wandhöhe h (Gegenkathete von α), Bodenabstand a (Ankathete).`,
+        H ? `Gegenkathete / Hypotenuse: ${D('\\sin(\\alpha) = \\frac{h}{L}')}` : `Ankathete / Hypotenuse: ${D('\\cos(\\alpha) = \\frac{a}{L}')}`,
+        `Mal L: ${D(H ? 'h = L \\cdot \\sin(\\alpha)' : 'a = L \\cdot \\cos(\\alpha)')}`],
+      traps: H ? [[v => v.L * DEG.cos(v.α), 'Das ist der Abstand am Boden (cos). Die Höhe liegt α gegenüber → sin.']]
+               : [[v => v.L * DEG.sin(v.α), 'Das ist die Höhe an der Wand (sin). Der Abstand am Boden liegt an α an → cos.']],
+      sketch: (v, L) => SV.ground(265) + SV.box(320, 30, 28, 235, '#e8d8c8') + SV.ln(F, W, 'stroke:#a0522d;stroke-width:6') + SV.rt(C, F, W) +
+        SV.arc(F, C, W, 34) + SV.tx([F[0] - 10, 252], L('α'), 'end') +
+        SV.tx(va([(F[0] + W[0]) / 2, (F[1] + W[1]) / 2], [-DEG.sin(α), -DEG.cos(α)], 24), L('L'), 'end') +
+        SV.tx([358, (W[1] + 265) / 2], L('h'), 'start') + SV.tx([(F[0] + 320) / 2, 290], L('a')) };
+  },
+
+  // 6. Flussbreite (Sinussatz, dann sin)
+  s6() {
+    const g = ri(4, 12) * 10, α = ri(40, 80), β = ri(40, 80), γ = 180 - α - β;
+    const cot = x => 1 / DEG.tan(x), hp = Math.min(160, 280 / (cot(α) + cot(β))), base = hp * (cot(α) + cot(β));
+    const A = [230 - base / 2, 250], B = [230 + base / 2, 250], C = [A[0] + hp * cot(α), 250 - hp], Fp = [C[0], 250];
+    const e = g * DEG.sin(β) / DEG.sin(γ);
+    return { kind: 'story', v: { g, α, β }, given: ['g', 'α', 'β'], want: 'b', label: () => 'die Flussbreite b',
+      story: `Um die Breite eines Flusses zu bestimmen, steckst du am Ufer eine <b>${g} m</b> lange Standlinie AB ab. Genau gegenüber am anderen Ufer steht ein Baum C. Du misst die Winkel zwischen der Standlinie und der Richtung zum Baum: bei A <b>α = ${α}°</b>, bei B <b>β = ${β}°</b>. Wie breit ist der Fluss (b)?`,
+      calc: (T, v) => v.g * T.sin(v.β) / T.sin(180 - v.α - v.β) * T.sin(v.α),
+      rhs: N => `${fr(`${N('g')}${dot}${tr('sin', N('β'))}`, `\\sin(180^\\circ - ${N('α')} - ${N('β')})`)}${dot}${tr('sin', N('α'))}`,
+      steps: [satzStep(true),
+        choiceT('Schritt 1: Im Dreieck ABC fehlt der Winkel γ beim Baum. Wie groß ist er?', D('\\gamma = 180^\\circ - \\alpha - \\beta'),
+          [[D('\\gamma = 90^\\circ - \\alpha'), 'Das Dreieck ABC hat keinen rechten Winkel. Nutze die Winkelsumme 180°.'], [D('\\gamma = \\alpha + \\beta'), 'Winkelsumme im Dreieck: α + β + γ = 180°.']]),
+        choiceT('Schritt 2: Sinussatz für die Strecke e = AC (von A zum Baum):', D('e = \\frac{g \\cdot \\sin(\\beta)}{\\sin(\\gamma)}'),
+          [[D('e = \\frac{g \\cdot \\sin(\\alpha)}{\\sin(\\gamma)}'), 'AC liegt dem Winkel β (bei B) gegenüber – also sin(β) in den Zähler.'],
+           [D('e = \\frac{g \\cdot \\sin(\\gamma)}{\\sin(\\beta)}'), 'Sinussatz: e / sin(β) = g / sin(γ). Mal sin(β) → e = g · sin(β) / sin(γ).']]),
+        choiceT('Schritt 3: b steht senkrecht auf dem Ufer. Im rechtwinkligen Dreieck bei A ist e die Hypotenuse. Welche Formel?', D('b = e \\cdot \\sin(\\alpha)'),
+          [[D('b = e \\cdot \\cos(\\alpha)'), 'cos liefert das Stück entlang des Ufers. b liegt α gegenüber → sin.'], [D('b = e \\cdot \\tan(\\alpha)'), 'e ist die Hypotenuse → sin, nicht tan.']])],
+      hints: [`Erst den fehlenden Winkel: ${D(`\\gamma = 180^\\circ - ${α}^\\circ - ${β}^\\circ = ${γ}^\\circ`)}`,
+        `Gegenüber von γ liegt g – das ist ein komplettes Paar → Sinussatz: ${D(`e = \\frac{${g} \\cdot \\sin(${β}^\\circ)}{\\sin(${γ}^\\circ)} \\approx ${ft(e)}`)} m`,
+        `Breite im rechtwinkligen Dreieck bei A: ${D('b = e \\cdot \\sin(\\alpha)')}`],
+      traps: [[v => v.g * DEG.sin(v.β) / DEG.sin(180 - v.α - v.β), 'Das ist die Strecke von A zum Baum (e). Die Breite steht senkrecht: noch · sin(α)!'],
+        [v => v.g * DEG.sin(v.β) / DEG.sin(180 - v.α - v.β) * DEG.cos(v.α), 'Das ist das Stück entlang des Ufers (cos). Die Breite liegt α gegenüber → sin.']],
+      sketch: (v, L) => SV.ground(250) + `<rect x="0" y="${C[1]}" width="460" height="${250 - C[1]}" fill="#cfe6ff"/>` +
+        `<rect x="0" y="0" width="460" height="${C[1]}" fill="#e8f0dc"/>` + SV.ln(A, B, 'stroke:#333;stroke-width:3') +
+        SV.ln(A, C, 'stroke:#4b4bd6;stroke-width:2.5') + SV.ln(B, C, 'stroke:#4b4bd6;stroke-width:2.5') + SV.dash(C, Fp) +
+        SV.arc(A, B, C, 32) + SV.arc(B, A, C, 32) + `<circle cx="${C[0]}" cy="${C[1] - 12}" r="12" fill="#3a3"/>` +
+        SV.tx([A[0] - 6, 234], L('α'), 'end') + SV.tx([B[0] + 6, 234], L('β'), 'start') + SV.tx([(A[0] + B[0]) / 2, 274], L('g')) +
+        SV.tx([A[0] - 8, 262], 'A', 'end') + SV.tx([B[0] + 8, 262], 'B', 'start') + SV.tx([C[0] + 16, C[1] - 14], 'C', 'start') +
+        SV.tx([C[0] + 8, (C[1] + 250) / 2 - 18], L('b'), 'start') };
+  },
+
+  // 7. Turmhöhe aus zwei Messpunkten (Sinussatz, dann sin)
+  s7() {
+    let α, β; do { α = ri(20, 40); β = α + ri(10, 30); } while (β > 75);
+    const d = ri(3, 10) * 10, e = d * DEG.sin(α) / DEG.sin(β - α);
+    const Hp = Math.min(210, 345 * DEG.tan(α)), S = [395, 270 - Hp], A = [395 - Hp / DEG.tan(α), 270], B = [395 - Hp / DEG.tan(β), 270];
+    return { kind: 'story', v: { d, α, β }, given: ['d', 'α', 'β'], want: 'h', label: () => 'die Turmhöhe h',
+      story: `Du willst die Höhe h eines Turms bestimmen, kommst aber nicht bis zu seinem Fuß. Von Punkt A aus siehst du die Turmspitze S unter dem Höhenwinkel <b>α = ${α}°</b>. Dann gehst du <b>${d} m</b> direkt auf den Turm zu bis Punkt B und misst dort <b>β = ${β}°</b>. Wie hoch ist der Turm?`,
+      calc: (T, v) => v.d * T.sin(v.α) / T.sin(v.β - v.α) * T.sin(v.β),
+      rhs: N => `${fr(`${N('d')}${dot}${tr('sin', N('α'))}`, `\\sin(${N('β')} - ${N('α')})`)}${dot}${tr('sin', N('β'))}`,
+      steps: [choiceT('Schritt 1: Im schiefen Dreieck ABS – wie groß ist der Winkel bei der Turmspitze S?', D('\\angle S = \\beta - \\alpha'),
+          [[D('\\angle S = 180^\\circ - \\alpha - \\beta'), 'Achtung: Der Winkel bei B im Dreieck ABS ist nicht β, sondern 180° − β. Dann bleibt für S: 180° − α − (180° − β) = β − α.'],
+           [D('\\angle S = 90^\\circ - \\beta'), 'Das ist der Winkel im rechtwinkligen Dreieck bei B, nicht im Dreieck ABS.']]),
+        choiceT('Schritt 2: Sinussatz im Dreieck ABS – wie lang ist e = BS?', D('e = \\frac{d \\cdot \\sin(\\alpha)}{\\sin(\\beta - \\alpha)}'),
+          [[D('e = \\frac{d \\cdot \\sin(\\beta)}{\\sin(\\beta - \\alpha)}'), 'BS liegt dem Winkel α (bei A) gegenüber – also sin(α) in den Zähler.'],
+           [D('e = \\frac{d \\cdot \\sin(\\beta - \\alpha)}{\\sin(\\alpha)}'), 'Sinussatz: e / sin(α) = d / sin(β − α). Mal sin(α).']]),
+        choiceT('Schritt 3: Im rechtwinkligen Dreieck bei B ist e die Hypotenuse, h liegt β gegenüber:', D('h = e \\cdot \\sin(\\beta)'),
+          [[D('h = e \\cdot \\cos(\\beta)'), 'cos liefert die Entfernung von B bis zum Turmfuß. h liegt β gegenüber → sin.'], [D('h = e \\cdot \\sin(\\alpha)'), 'e = BS gehört zum rechtwinkligen Dreieck bei B – dort ist der Winkel β.']])],
+      hints: [`Winkel bei S im Dreieck ABS: ${D(`\\beta - \\alpha = ${β - α}^\\circ`)} (bei B liegt dort 180° − β).`,
+        `Sinussatz: ${D(`e = \\frac{${d} \\cdot \\sin(${α}^\\circ)}{\\sin(${β - α}^\\circ)} \\approx ${ft(e)}`)} m`, `Turmhöhe im rechtwinkligen Dreieck bei B: ${D('h = e \\cdot \\sin(\\beta)')}`],
+      traps: [[v => v.d * DEG.sin(v.α) / DEG.sin(v.β - v.α), 'Das ist erst die Strecke e = BS. Noch · sin(β) für die Höhe!'],
+        [v => v.d * DEG.sin(v.α) / DEG.sin(v.β - v.α) * DEG.sin(v.α), 'Im letzten Schritt gehört sin(β) hin – e liegt im Dreieck bei B.']],
+      sketch: (v, L) => SV.ground(270) + SV.box(382, S[1], 26, 270 - S[1], '#e8d8c8') + SV.ln(A, S, 'stroke:#4b4bd6;stroke-width:2.5') +
+        SV.ln(B, S, 'stroke:#4b4bd6;stroke-width:2.5') + SV.arc(A, [460, 270], S, 46) + SV.arc(B, [460, 270], S, 30) +
+        SV.tx([A[0] - 8, 254], L('α'), 'end') + SV.tx(va(B, bis(B, [460, 270], S), 54), L('β'), 'start') +
+        SV.tx([A[0], 290], 'A') + SV.tx([B[0], 290], 'B') + SV.tx([(A[0] + B[0]) / 2, 308], L('d')) +
+        SV.tx([S[0] - 18, S[1] - 12], 'S', 'end') + SV.tx([416, (S[1] + 270) / 2], L('h'), 'start') };
+  },
+
+  // 8. Entfernung über ein Hindernis / Grundstückswinkel (Kosinussatz)
+  s8() {
+    const kind = any(['tunnel', 'lake', 'plot']);
+    if (kind === 'plot') {
+      let tri; do {
+        const r = randTri(), k = ri(3, 8), s = ['a', 'b', 'c'].map(x => Math.round(r[x] * k));
+        const ang = (p, q, w) => DEG.acos((q * q + w * w - p * p) / (2 * q * w));
+        tri = { a: s[0], b: s[1], c: s[2], α: ang(s[0], s[1], s[2]), β: ang(s[1], s[0], s[2]), γ: ang(s[2], s[0], s[1]) };
+      } while (Math.abs(tri.γ - 90) <= 5);
+      return { ...GEN.cosAngle(tri, ['c', 'a', 'b']), kind: 'story', law: 'cos', label: () => 'den Winkel γ',
+        story: `Ein dreieckiges Grundstück hat die Seitenlängen <b>a = ${tri.a} m</b>, <b>b = ${tri.b} m</b> und <b>c = ${tri.c} m</b>. Für den Zaun braucht der Gärtner den Winkel γ an der Ecke C. Wie groß ist γ?` };
+    }
+    let a, b, γ; do { a = ri(3, 16) * 50; b = ri(3, 16) * 50; γ = ri(35, 140); } while (Math.abs(γ - 90) <= 5);
+    const c = Math.sqrt(a * a + b * b - 2 * a * b * DEG.cos(γ)), α = DEG.acos((b * b + c * c - a * a) / (2 * b * c));
+    const tri = { a, b, c, α, β: 180 - α - γ, γ };
+    return { ...GEN.cosSide(tri, ['c', 'a', 'b']), kind: 'story', law: 'cos', label: () => 'die Entfernung c',
+      story: kind === 'tunnel'
+        ? `Durch einen Berg soll ein geradliniger Tunnel von A nach B gebaut werden. Von einem Punkt C aus sieht man beide Tunneleingänge: CB = <b>a = ${a} m</b>, CA = <b>b = ${b} m</b>, und die beiden Richtungen schließen den Winkel <b>γ = ${γ}°</b> ein. Wie lang wird der Tunnel (c)?`
+        : `Zwei Bojen A und B liegen auf einem See. Vom Bootssteg C aus ist Boje B <b>a = ${a} m</b> und Boje A <b>b = ${b} m</b> entfernt; die beiden Richtungen schließen den Winkel <b>γ = ${γ}°</b> ein. Wie weit sind die Bojen voneinander entfernt (c)?` };
+  },
+});
+
+const KINDS = { story: ['s1', 's2', 's3', 's4', 's5', 's6', 's7', 's8'], rt: ['rt'], sin: ['sinSide', 'sinAngle'], cos: ['cosSide', 'cosAngle'], mix: ['sinSide', 'sinAngle', 'cosSide', 'cosAngle'] };
 
 function makeTask(topic) {
-  const t = GEN[any(KINDS[topic])]();
-  t.v = { ...t.tri };
-  t.given.forEach(k => { t.v[k] = isAng(k) ? Math.round(t.v[k]) : r1(t.v[k]); });
+  const id = any(KINDS[topic]), t = GEN[id](); t.id = id;
+  if (!t.v) { // story generators set their own (already rounded) givens
+    t.v = { ...t.tri };
+    t.given.forEach(k => { t.v[k] = isAng(k) ? Math.round(t.v[k]) : r1(t.v[k]); });
+  }
+  t.u = k => t.unit?.[k] ?? (isAng(k) ? '°' : t.kind === 'story' ? ' m' : ' cm');
   // Answer is computed from the rounded givens, so it matches what she can compute
   t.answer = t.calc(DEG, t.v);
   t.traps = [[v => t.calc(RAD, v), 'Dein Taschenrechner steht wohl auf RAD. Stell ihn auf DEG (Grad) um!'], ...t.traps]
     .map(([f, msg]) => ({ val: f(t.v), msg })).filter(x => isFinite(x.val));
   t.angles ||= ['α', 'β', 'γ'];
   t.label ||= k => isAng(k) ? `den Winkel ${k}` : `die Seite ${k}`;
-  if (topic === 'mix') {
-    const sin = t.kind === 'sin';
-    t.steps.unshift({ q: 'Welcher Satz passt zu dieser Aufgabe?', done: sin ? 'Sinussatz' : 'Kosinussatz', opts: [
-      { t: 'Sinussatz', ok: sin, why: 'Für den Sinussatz brauchst du ein komplettes Paar: eine Seite und den Winkel gegenüber. Das hast du hier nicht.' },
-      { t: 'Kosinussatz', ok: !sin, why: 'Du kennst ein komplettes Paar (Seite + Gegenwinkel) – das ist der Fall für den Sinussatz!' }] });
-  }
+  if (topic === 'mix' || t.law) t.steps.unshift(satzStep(t.kind === 'sin'));
   t.base = shuffle(['A', 'B', 'C']); t.flip = Math.random() < .5;
   t.shown = new Set(); t.g = 0; t.hint = 0;
   return t;
@@ -348,12 +654,16 @@ if (typeof document !== 'undefined') {
 const $ = id => document.getElementById(id);
 let t, topic = localStorage.getItem('topic') || 'rt', score = { ok: 0, all: 0 };
 const num = k => fmt(t.v[k]).replace(',', '{,}') + (isAng(k) ? '^\\circ' : '');
+const show = (k, x) => fmt(x) + t.u(k);
+const val = k => t.given.includes(k) ? `${k} = ${show(k, t.v[k])}` : k === t.want ? `${k} = ?` : k;
 const tex = () => window.renderMathInElement?.(document.body, { delimiters: [{ left: '$', right: '$', display: false }] });
 
 function newTask() {
   t = makeTask(topic);
-  $('task').innerHTML = `Gegeben: ${t.given.map(k => `<span style="white-space:nowrap">${k} = ${show(k, t.v[k])}</span>`).join(', ')}.<br>` +
-    `Berechne <b>${t.label(t.want)}</b> ${isAng(t.want) ? '(in Grad)' : '(in cm)'}. Runde auf 2 Nachkommastellen.`;
+  const unit = isAng(t.want) ? 'in Grad' : 'in ' + t.u(t.want).trim();
+  $('task').innerHTML = t.story ? `${t.story}<br><small>Gib ${t.label(t.want)} ${unit} an, gerundet auf 2 Nachkommastellen.</small>`
+    : `Gegeben: ${t.given.map(k => `<span style="white-space:nowrap">${k} = ${show(k, t.v[k])}</span>`).join(', ')}.<br>` +
+      `Berechne <b>${t.label(t.want)}</b> (${unit}). Runde auf 2 Nachkommastellen.`;
   ['feedback', 'hints'].forEach(id => $(id).innerHTML = '');
   $('solution').hidden = true;
   $('answer').value = '';
@@ -363,6 +673,7 @@ function newTask() {
 }
 
 function draw() {
+  if (t.sketch) { t.P = null; $('tri').innerHTML = t.sketch(t.v, val); return fit(); }
   const W = 460, H = 320, padX = 100, padY = 40, T = t.tri;
   // Triangle with A at the origin and AB on the x-axis, then rotate so the chosen base is horizontal
   const raw = { A: [0, 0], B: [T.c, 0], C: [T.b * DEG.cos(T.α), T.b * DEG.sin(T.α)] };
@@ -383,7 +694,6 @@ function draw() {
   const anchor = u => u[0] > .35 ? 'start' : u[0] < -.35 ? 'end' : 'middle';
   const txt = (p, u, str, cls = '') => `<text x="${p[0]}" y="${p[1]}" text-anchor="${anchor(u)}" dominant-baseline="middle" class="${cls}">${str}</text>`;
   const xy = (p, q) => `x1="${p[0]}" y1="${p[1]}" x2="${q[0]}" y2="${q[1]}"`;
-  const val = k => t.given.includes(k) ? `${k} = ${show(k, t.v[k])}` : k === t.want ? `${k} = ?` : k;
   let out = `<polygon points="${[P.A, P.B, P.C].join(' ')}" fill="#eef0ff"/>`;
   if (t.right) {
     const uA = unit(P.C, P.A), uB = unit(P.C, P.B), m = 16, C = P.C;
@@ -406,6 +716,35 @@ function draw() {
   }
   t.P = P;
   $('tri').innerHTML = out;
+  fit();
+}
+
+// Nudge each label to the nearest spot where it crosses no line and no earlier label.
+// ponytail: brute-force ring search (8 directions × 8 radii, nearest first), fine for ~10 labels.
+function declutter(svg) {
+  const segs = [...svg.querySelectorAll('line')].map(l => ['x1', 'y1', 'x2', 'y2'].map(k => +l.getAttribute(k)));
+  const crosses = (b, [x1, y1, x2, y2]) => { for (let f = 0; f <= 1; f += .01) { const x = x1 + (x2 - x1) * f, y = y1 + (y2 - y1) * f;
+    if (x > b.x - 2 && x < b.x + b.width + 2 && y > b.y && y < b.y + b.height) return true; } return false; };
+  const overlap = (a, b) => a.x < b.x + b.width + 3 && b.x < a.x + a.width + 3 && a.y < b.y + b.height - 2 && b.y < a.y + a.height - 2;
+  const placed = [], tries = [[0, 0]];
+  for (let r = 6; r <= 48; r += 6) for (let k = 0; k < 8; k++) tries.push([r * Math.cos(k * Math.PI / 4), r * Math.sin(k * Math.PI / 4)]);
+  for (const el of svg.querySelectorAll('text')) {
+    const x0 = +el.getAttribute('x'), y0 = +el.getAttribute('y');
+    const ok = ([dx, dy]) => { el.setAttribute('x', x0 + dx); el.setAttribute('y', y0 + dy); const b = el.getBBox();
+      return !segs.some(sg => crosses(b, sg)) && !placed.some(p => overlap(p, b)); };
+    if (!tries.some(ok)) { el.setAttribute('x', x0); el.setAttribute('y', y0); }
+    placed.push(el.getBBox());
+  }
+}
+
+// Shrink-wrap the viewBox around everything drawn, so no label can stick out of the card
+function fit() {
+  const svg = $('tri'), m = 8;
+  svg.setAttribute('viewBox', '0 0 460 320');
+  declutter(svg);
+  // Keep the width at least 460 so labels always render at the same size; only the height adapts
+  const b = svg.getBBox(), w = Math.max(460, b.width + 2 * m), h = Math.max(220, b.height + 2 * m);
+  svg.setAttribute('viewBox', [b.x + b.width / 2 - w / 2, b.y + b.height / 2 - h / 2, w, h].join(' '));
 }
 
 const full = N => `${T(t.want)} = ${t.rhs(N)}`;
@@ -473,7 +812,7 @@ $('guided').onchange = guide;
 // Tap picks the nearest side (point-to-segment distance in viewBox units)
 $('tri').onclick = e => {
   if (!t.steps[t.g]?.side) return;
-  const r = $('tri').getBoundingClientRect(), x = (e.clientX - r.left) * 460 / r.width, y = (e.clientY - r.top) * 320 / r.height;
+  const { x, y } = new DOMPoint(e.clientX, e.clientY).matrixTransform($('tri').getScreenCTM().inverse());
   const dist = k => { const [p, q] = SIDE[k].map(n => t.P[n]), dx = q[0] - p[0], dy = q[1] - p[1];
     const f = Math.max(0, Math.min(1, ((x - p[0]) * dx + (y - p[1]) * dy) / (dx * dx + dy * dy)));
     return Math.hypot(x - p[0] - f * dx, y - p[1] - f * dy); };
