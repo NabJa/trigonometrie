@@ -4,62 +4,105 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Trigonometrie-Trainer</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css">
+<script src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js"></script>
 <style>
   [hidden] { display: none !important; }
-  body { font-family: system-ui, sans-serif; max-width: 760px; margin: 0 auto; padding: 1rem; color: #222; background: #f7f7fa; }
-  h1 { margin: .2rem 0 1rem; font-size: 1.6rem; }
-  .card { background: #fff; border-radius: 12px; padding: 1rem 1.2rem; margin-bottom: 1rem; box-shadow: 0 1px 4px #0001; }
-  details summary { cursor: pointer; font-weight: 600; }
-  .merk { display: grid; grid-template-columns: repeat(3, 1fr); gap: .5rem; margin-top: .7rem; text-align: center; }
+  * { box-sizing: border-box; }
+  body { font-family: system-ui, sans-serif; max-width: 760px; margin: 0 auto; padding: .7rem; color: #222; background: #f7f7fa; }
+  header { display: flex; justify-content: space-between; align-items: baseline; gap: .5rem; flex-wrap: wrap; }
+  h1 { margin: .2rem 0 .6rem; font-size: 1.5rem; }
+  #score { font-size: .95rem; color: #555; }
+  .card { background: #fff; border-radius: 12px; padding: .9rem 1rem; margin-bottom: .9rem; box-shadow: 0 1px 4px #0001; }
+  details summary { cursor: pointer; font-weight: 600; min-height: 32px; }
+  .merk { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: .5rem; margin-top: .7rem; text-align: center; }
   .merk div { background: #f1f1f6; border-radius: 8px; padding: .5rem; }
-  svg { width: 100%; height: auto; display: block; }
-  svg text { font-size: 17px; font-weight: 600; }
-  .side { stroke: #333; stroke-width: 3; }
-  .on.opp { stroke: #d33; } .on.adj { stroke: #27c; } .on.hyp { stroke: #2a2; }
-  .hit { stroke: transparent; stroke-width: 26; }
-  .picking .hit { cursor: pointer; } .picking .hit:hover { stroke: #4b4bd622; }
-  #guide { background: #eef0ff; border-radius: 8px; padding: .6rem .8rem; margin-top: .8rem; }
-  #guide ol { margin: 0 0 .4rem; padding-left: 1.3rem; color: #555; }
-  #gq { margin: .2rem 0; font-weight: 600; }
-  #gopts { display: flex; gap: .5rem; flex-wrap: wrap; }
-  #gopts button { background: #fff; border: 2px solid #4b4bd6; font-family: inherit; }
-  .row { display: flex; gap: .5rem; flex-wrap: wrap; margin-top: .6rem; }
-  .mode { float: right; font-size: .95rem; }
-  .opp-t { fill: #d33; } .adj-t { fill: #27c; } .hyp-t { fill: #2a2; }
-  #task { font-size: 1.15rem; }
-  form { display: flex; gap: .5rem; flex-wrap: wrap; align-items: center; margin-top: .8rem; }
-  input { font-size: 1.1rem; padding: .45rem .6rem; width: 9rem; border: 2px solid #ccc; border-radius: 8px; }
-  button { font-size: 1rem; padding: .5rem .9rem; border: 0; border-radius: 8px; cursor: pointer; background: #e6e6ee; }
+  .formel { font-size: 1.1rem; background: #f1f1f6; border-radius: 8px; padding: .6rem; text-align: center; margin: .5rem 0; }
+  #topics { display: flex; gap: .4rem; flex-wrap: wrap; margin-bottom: .9rem; }
+  #topics button { flex: 1 1 auto; border: 2px solid #4b4bd6; background: #fff; color: #4b4bd6; font-weight: 600; }
+  #topics button[aria-pressed="true"] { background: #4b4bd6; color: #fff; }
+  .mode { display: flex; align-items: center; gap: .4rem; justify-content: flex-end; font-size: .95rem; }
+  .mode input { width: 1.2rem; height: 1.2rem; }
+  svg { width: 100%; height: auto; display: block; touch-action: manipulation; overflow: visible; }
+  svg text { font-size: 21px; font-weight: 600; paint-order: stroke; stroke: #fff; stroke-width: 4px; stroke-linejoin: round; }
+  .side { stroke: #333; stroke-width: 3; stroke-linecap: round; }
+  .on.a { stroke: #d33; } .on.b { stroke: #27c; } .on.c { stroke: #2a2; }
+  .t-a { fill: #d33; color: #d33; } .t-b { fill: #27c; color: #27c; } .t-c { fill: #2a2; color: #2a2; }
+  .katex { font-size: 1.1em; }
+  .f { display: inline-block; white-space: nowrap; vertical-align: middle; margin: .15rem 0; }
+  #gopts button, #hints p, #solution, #gq, .formel { overflow-x: auto; overflow-y: hidden; }
+  #gdone li { margin: .3rem 0; }
+  .arc { stroke-width: 2; }
+  .arc.a { fill: #d3333330; stroke: #d33; } .arc.b { fill: #2277cc30; stroke: #27c; } .arc.c { fill: #22aa2230; stroke: #2a2; }
+  .arc.n { fill: #f0b40055; stroke: #c90; }
+  .picking .side:not(.on) { stroke-dasharray: 10 7; stroke: #4b4bd6; }
+  svg.picking { cursor: pointer; }
+  #task { font-size: 1.1rem; line-height: 1.5; }
+  #guide { background: #eef0ff; border-radius: 8px; padding: .6rem .8rem; margin-top: .6rem; }
+  #gdone { margin: 0 0 .4rem; padding-left: 1.3rem; color: #555; }
+  #gq { margin: .2rem 0 .5rem; font-weight: 600; }
+  #gopts { display: flex; flex-direction: column; gap: .5rem; }
+  #gopts button { background: #fff; border: 2px solid #4b4bd6; text-align: left; font-size: 1.05rem; }
+  button { font-size: 1rem; min-height: 44px; padding: .5rem .9rem; border: 0; border-radius: 8px; cursor: pointer; background: #e6e6ee; font-family: inherit; color: inherit; }
   button.primary { background: #4b4bd6; color: #fff; }
+  form { display: flex; gap: .5rem; margin-top: .8rem; }
+  form input { flex: 1; min-width: 0; font-size: 1.1rem; padding: .45rem .6rem; border: 2px solid #ccc; border-radius: 8px; }
+  .row { display: flex; gap: .5rem; margin-top: .6rem; }
+  .row button { flex: 1; }
   #feedback { font-weight: 600; margin-top: .7rem; min-height: 1.3em; }
   .ok { color: #1a8a1a; } .bad { color: #c22; }
   #hints p, #solution { background: #fff8e1; border-left: 4px solid #f0b400; padding: .5rem .7rem; margin: .5rem 0; border-radius: 4px; }
   #solution { background: #e8f5e9; border-color: #2a2; }
-  #score { float: right; font-size: .95rem; color: #555; }
 </style>
 </head>
 <body>
-<h1>Trigonometrie-Trainer <span id="score"></span></h1>
+<header><h1>Trigonometrie-Trainer</h1><span id="score"></span></header>
+
+<nav id="topics">
+  <button type="button" data-topic="rt">Rechtwinklig</button>
+  <button type="button" data-topic="sin">Sinussatz</button>
+  <button type="button" data-topic="cos">Kosinussatz</button>
+  <button type="button" data-topic="mix">Gemischt</button>
+</nav>
 
 <details class="card">
-  <summary>Merkhilfe: SOH CAH TOA</summary>
-  <p>Gilt nur im <b>rechtwinkligen Dreieck</b>. Alle Seiten werden aus Sicht des Winkels α benannt:</p>
-  <ul>
-    <li><b class="hyp-t">Hypotenuse</b>: die längste Seite, liegt gegenüber dem rechten Winkel.</li>
-    <li><b class="opp-t">Gegenkathete</b>: liegt dem Winkel α gegenüber.</li>
-    <li><b class="adj-t">Ankathete</b>: liegt am Winkel α an (und ist nicht die Hypotenuse).</li>
-  </ul>
-  <div class="merk">
-    <div><b>SOH</b><br>sin(α) = <span class="opp-t">Gegenkathete</span> / <span class="hyp-t">Hypotenuse</span></div>
-    <div><b>CAH</b><br>cos(α) = <span class="adj-t">Ankathete</span> / <span class="hyp-t">Hypotenuse</span></div>
-    <div><b>TOA</b><br>tan(α) = <span class="opp-t">Gegenkathete</span> / <span class="adj-t">Ankathete</span></div>
+  <summary>Merkhilfe</summary>
+  <div data-for="rt">
+    <p><b>SOH CAH TOA</b> gilt nur im <b>rechtwinkligen Dreieck</b>. Die Seiten werden aus Sicht des Winkels α benannt:</p>
+    <ul>
+      <li><b class="t-c">Hypotenuse</b>: die längste Seite, liegt gegenüber dem rechten Winkel.</li>
+      <li><b class="t-a">Gegenkathete</b>: liegt dem Winkel α gegenüber.</li>
+      <li><b class="t-b">Ankathete</b>: liegt am Winkel α an (und ist nicht die Hypotenuse).</li>
+    </ul>
+    <div class="merk">
+      <div><b>SOH</b><br>$\displaystyle\sin(\alpha) = \frac{\color{#d33}\text{Gegenkathete}}{\color{#2a2}\text{Hypotenuse}}$</div>
+      <div><b>CAH</b><br>$\displaystyle\cos(\alpha) = \frac{\color{#27c}\text{Ankathete}}{\color{#2a2}\text{Hypotenuse}}$</div>
+      <div><b>TOA</b><br>$\displaystyle\tan(\alpha) = \frac{\color{#d33}\text{Gegenkathete}}{\color{#27c}\text{Ankathete}}$</div>
+    </div>
   </div>
-  <p>Tipp: Stelle den Taschenrechner auf <b>DEG</b> (Grad)!</p>
+  <div data-for="sin cos mix">
+    <p>In jedem Dreieck (auch ohne rechten Winkel) gehört zu jeder Seite <b>der Winkel, der ihr gegenüberliegt</b>:
+      <b class="t-a">a ↔ α</b>, <b class="t-b">b ↔ β</b>, <b class="t-c">c ↔ γ</b> – im Bild in derselben Farbe.</p>
+  </div>
+  <div data-for="sin mix">
+    <p><b>Sinussatz</b></p>
+    <div class="formel">$\displaystyle \color{#d33}\frac{a}{\sin(\alpha)} \color{#222} = \color{#27c}\frac{b}{\sin(\beta)} \color{#222} = \color{#2a2}\frac{c}{\sin(\gamma)}$</div>
+    <p>Wann? Du kennst ein <b>komplettes Paar</b> (eine Seite und ihren Gegenwinkel) und noch eine Seite oder einen Winkel.</p>
+  </div>
+  <div data-for="cos mix">
+    <p><b>Kosinussatz</b></p>
+    <div class="formel">$\color{#d33}a^2\color{#222} = b^2 + c^2 - 2 \cdot b \cdot c \cdot \cos(\color{#d33}\alpha\color{#222})$</div>
+    <p>Genauso für b² (mit β) und c² (mit γ): links steht die Seite, im cos ihr Gegenwinkel.</p>
+    <p>Wann? <b>Zwei Seiten und der Winkel dazwischen</b> (→ dritte Seite) oder <b>alle drei Seiten</b> (→ ein Winkel).</p>
+    <p>Umgestellt nach dem Winkel:</p><div class='formel'>$\displaystyle \cos(\alpha) = \frac{b^2 + c^2 - a^2}{2 \cdot b \cdot c}$</div>
+  </div>
+  <p>Winkelsumme im Dreieck: α + β + γ = 180°. Stelle den Taschenrechner auf <b>DEG</b> (Grad)!</p>
 </details>
 
 <div class="card">
   <label class="mode"><input type="checkbox" id="guided" checked> Schritt für Schritt</label>
-  <svg id="tri" viewBox="0 0 440 320"></svg>
+  <svg id="tri" viewBox="0 0 460 320"></svg>
   <p id="task"></p>
   <div id="guide">
     <ol id="gdone"></ol>
@@ -70,198 +113,377 @@
     <input id="answer" inputmode="decimal" autocomplete="off" placeholder="Antwort" aria-label="Deine Antwort">
     <button class="primary">Prüfen</button>
   </form>
+  <div id="feedback" aria-live="polite"></div>
   <div class="row">
     <button type="button" id="hintBtn">Tipp</button>
     <button type="button" id="solBtn">Lösung</button>
     <button type="button" id="newBtn">Neue Aufgabe</button>
   </div>
-  <div id="feedback" aria-live="polite"></div>
   <div id="hints"></div>
   <div id="solution" hidden></div>
 </div>
 
 <script>
-const NAME = { a: 'Gegenkathete', b: 'Ankathete', c: 'Hypotenuse' };
-const CLS = { a: 'opp', b: 'adj', c: 'hyp' };
-// Each function links two sides: fn(α) = num / den
-const FN = { sin: ['a', 'c', 'SOH'], cos: ['b', 'c', 'CAH'], tan: ['a', 'b', 'TOA'] };
+// Sides a,b,c lie opposite the angles α,β,γ (at the vertices A,B,C).
+const OPP = { a: 'α', b: 'β', c: 'γ', 'α': 'a', 'β': 'b', 'γ': 'c' };
+const VTX = { 'α': 'A', 'β': 'B', 'γ': 'C' }, SIDE = { a: ['B', 'C'], b: ['A', 'C'], c: ['A', 'B'] };
+const isAng = k => 'αβγ'.includes(k);
 const rad = d => d * Math.PI / 180, deg = r => r * 180 / Math.PI;
+const DEG = { sin: x => Math.sin(rad(x)), cos: x => Math.cos(rad(x)), tan: x => Math.tan(rad(x)),
+              asin: x => deg(Math.asin(x)), acos: x => deg(Math.acos(x)), atan: x => deg(Math.atan(x)) };
+const RAD = { sin: Math.sin, cos: Math.cos, tan: Math.tan, asin: Math.asin, acos: Math.acos, atan: Math.atan };
 const rnd = (lo, hi) => lo + Math.random() * (hi - lo);
+const ri = (lo, hi) => Math.floor(rnd(lo, hi + 1));
+const any = arr => arr[Math.floor(Math.random() * arr.length)];
+const shuffle = arr => arr.sort(() => Math.random() - .5); // ponytail: biased sort-shuffle, fine for 3 items
 const r1 = x => Math.round(x * 10) / 10;
 const fmt = x => x.toLocaleString('de-DE', { maximumFractionDigits: 2 });
-const show = (k, v) => k === 'alpha' ? fmt(v) + '°' : fmt(v) + ' cm';
-const label = k => k === 'alpha' ? 'den Winkel α' : `die ${NAME[k]} ${k}`;
+const show = (k, x) => fmt(x) + (isAng(k) ? '°' : ' cm');
+// LaTeX helpers. Formulas are wrapped in $…$ and rendered by KaTeX.
+const T = k => ({ 'α': '\\alpha', 'β': '\\beta', 'γ': '\\gamma' }[k] || k);
+const M = s => `$${s}$`;
+const D = s => `<span class="f">$\\displaystyle ${s}$</span>`; // kept on one line as a unit
+const fr = (a, b) => `\\frac{${a}}{${b}}`;
+const tr = (f, x) => `\\${f}(${x})`;
+const inv = (f, x) => `\\${f}^{-1}\\!\\left(${x}\\right)`;
+const dot = ' \\cdot ';
+const cosLaw = (p, q, r, sign = '-', ang = OPP[p]) => `${p}^2 = ${q}^2 + ${r}^2 ${sign} 2${dot}${q}${dot}${r}${dot}${tr('cos', T(ang))}`;
+const sinLaw = (p, q) => `${fr(q, tr('sin', T(OPP[q])))} = ${fr(p, tr('sin', T(OPP[p])))}`;
 
-let t, hintStep, score = { ok: 0, all: 0 };
+// Random non-right triangle: all angles ≥ 25°, none within 5° of 90°, longest side 8–14 cm.
+function randTri() {
+  for (;;) {
+    const α = ri(25, 125), β = ri(25, 125), γ = 180 - α - β;
+    if (γ < 25 || [α, β, γ].some(x => Math.abs(x - 90) <= 5)) continue;
+    const k = rnd(8, 14) / Math.max(...[α, β, γ].map(DEG.sin));
+    return { α, β, γ, a: k * DEG.sin(α), b: k * DEG.sin(β), c: k * DEG.sin(γ) };
+  }
+}
+
+const pickSide = (k, extra = '') => ({ side: k, done: `${k} liegt ${OPP[k]} gegenüber${extra}`,
+  q: `Tippe im Bild auf die Seite, die dem Winkel <b>${OPP[k]}</b> gegenüberliegt.`,
+  why: `Die Gegenseite von ${OPP[k]} berührt die Ecke von ${OPP[k]} nicht – sie liegt auf der anderen Seite des Dreiecks.` });
+// right/wrong are LaTeX; shown in display style
+const choice = (q, right, wrong) =>
+  ({ q, done: D(right), opts: shuffle([{ t: D(right), ok: true }, ...wrong.map(([t, why]) => ({ t: D(t), why }))]) });
+
+const sinEq = (p, q) => choice('Welche Gleichung ist der richtige Sinussatz?', sinLaw(p, q),
+  [[`${fr(q, tr('sin', T(OPP[p])))} = ${fr(p, tr('sin', T(OPP[q])))}`, 'Jede Seite muss durch den Sinus ihres <b>Gegenwinkels</b> geteilt werden.'],
+   [`${q}${dot}${tr('sin', T(OPP[q]))} = ${p}${dot}${tr('sin', T(OPP[p]))}`, `Im Sinussatz wird geteilt, nicht malgenommen: ${M(fr('\\text{Seite}', '\\sin(\\text{Gegenwinkel})'))}.`]]);
+const cosEq = (p, q, r) => choice('Welche Gleichung ist der richtige Kosinussatz?', cosLaw(p, q, r),
+  [[cosLaw(p, q, r, '+'), `Vor ${M(`2${dot}\\ldots${dot}\\cos`)} steht im Kosinussatz ein <b>Minus</b>.`],
+   [cosLaw(p, q, r, '-', OPP[q]), `Im cos steht der Winkel, der der Seite links (${p}) gegenüberliegt – also ${OPP[p]}.`]]);
+
+const NAME = { a: 'Gegenkathete', b: 'Ankathete', c: 'Hypotenuse' };
+const FN = { sin: ['a', 'c', 'SOH'], cos: ['b', 'c', 'CAH'], tan: ['a', 'b', 'TOA'] };
+
+// Each generator returns the task in one shape; makeTask() rounds the givens and computes the answer.
+// rhs(N) is the LaTeX right-hand side; N maps a key to a symbol (T) or to its number.
+const GEN = {
+  rt() {
+    const fn = any(['sin', 'cos', 'tan']), [num, den, code] = FN[fn];
+    const want = any([num, den, 'α']), given = [num, den, 'α'].filter(k => k !== want);
+    const α = ri(20, 70), c = rnd(5, 15), fa = tr(fn, '\\alpha'), ratio = `${fa} = ${fr(num, den)}`;
+    const rhs = want === num ? N => `${N(den)}${dot}${tr(fn, N('α'))}`
+              : want === den ? N => fr(N(num), tr(fn, N('α')))
+              : N => inv(fn, fr(N(num), N(den)));
+    const calc = want === num ? (T, v) => v[den] * T[fn](v.α)
+               : want === den ? (T, v) => v[num] / T[fn](v.α)
+               : (T, v) => T['a' + fn](v[num] / v[den]);
+    const wrong = want === num ? [`${num} = ${fr(den, fa)}`, `${num} = ${fr(fa, den)}`]
+                : want === den ? [`${den} = ${num}${dot}${fa}`, `${den} = ${fr(fa, num)}`]
+                : [`\\alpha = ${inv(fn, fr(den, num))}`, `\\alpha = ${tr(fn, fr(num, den))}`];
+    const how = want === num ? `Multipliziere beide Seiten mit ${den}.`
+              : want === den ? `Multipliziere beide Seiten mit ${den} und teile dann durch ${M(fa)}.`
+              : `Wende die Umkehrfunktion ${M(`\\${fn}^{-1}`)} auf beide Seiten an – das Verhältnis ${M(fr(num, den))} bleibt gleich.`;
+    const rtSide = (k, q, why) => ({ side: k, q, why, done: `${NAME[k]} ist ${k}` });
+    return {
+      kind: 'rt', right: true, angles: ['α'], given, want, calc, rhs,
+      tri: { α, β: 90 - α, γ: 90, a: c * DEG.sin(α), b: c * DEG.cos(α), c },
+      label: k => k === 'α' ? 'den Winkel α' : `die ${NAME[k]} ${k}`,
+      steps: [
+        rtSide('c', 'Tippe im Bild auf die <b>Hypotenuse</b>.', 'Die Hypotenuse liegt gegenüber dem rechten Winkel und ist die längste Seite.'),
+        rtSide('a', 'Tippe auf die <b>Gegenkathete</b> von α.', 'Die Gegenkathete liegt α gegenüber – sie berührt den Winkel α nicht.'),
+        rtSide('b', 'Tippe auf die <b>Ankathete</b> von α.', 'Die Ankathete liegt direkt am Winkel α an und ist nicht die Hypotenuse.'),
+        { q: `In der Aufgabe geht es um die <b>${NAME[num]}</b>, die <b>${NAME[den]}</b> und α. Welche Funktion verbindet sie?`,
+          done: `${code}: ${D(ratio)}`,
+          opts: ['sin', 'cos', 'tan'].map(x => ({ t: x, ok: x === fn,
+            why: `${x}(α) = ${NAME[FN[x][0]]} / ${NAME[FN[x][1]]} – das sind nicht die Seiten aus der Aufgabe.` })) },
+        choice(`Stelle ${M(ratio)} nach <b>${want}</b> um. Welche Formel stimmt?`, `${T(want)} = ${rhs(T)}`, wrong.map(w => [w, how])),
+      ],
+      hints: [
+        `Benenne die Seiten aus Sicht von α: a ist die <b class="t-a">Gegenkathete</b>, b die <b class="t-b">Ankathete</b>, c die <b class="t-c">Hypotenuse</b> (gegenüber dem rechten Winkel). Siehe Farben im Bild.`,
+        `Beteiligt sind ${NAME[num]} und ${NAME[den]} (dazu α). Welche Formel verbindet diese? → <b>${code}</b>: ${D(`${fa} = ${fr(`\\text{${NAME[num]}}`, `\\text{${NAME[den]}}`)} = ${fr(num, den)}`)}`,
+        `Umstellen nach dem Gesuchten: ${D(`${T(want)} = ${rhs(T)}`)}`,
+      ],
+      traps: want === 'α'
+        ? [[v => v[num] / v[den], `Das ist erst das Verhältnis ${M(fr(num, den))}. Jetzt noch ${M(`\\${fn}^{-1}`)} (SHIFT + ${fn}) anwenden!`]]
+        : [[want === num ? v => v[den] / DEG[fn](v.α) : v => v[num] * DEG[fn](v.α),
+            'Malnehmen und Teilen vertauscht? Schau dir die Umstellung nochmal an.']],
+    };
+  },
+
+  sinSide() {
+    const tri = randTri(), [p, q] = shuffle(['a', 'b', 'c']), P = OPP[p], Q = OPP[q];
+    const sP = tr('sin', T(P)), sQ = tr('sin', T(Q));
+    const rhs = N => fr(`${N(p)}${dot}${tr('sin', N(Q))}`, tr('sin', N(P)));
+    return {
+      kind: 'sin', tri, given: [p, P, Q], want: q, rhs,
+      calc: (T, v) => v[p] * T.sin(v[Q]) / T.sin(v[P]),
+      steps: [pickSide(p, ' – dieses Paar kennst du komplett!'), pickSide(q), sinEq(p, q),
+        choice(`Stelle nach <b>${q}</b> um. Welche Formel stimmt?`, `${q} = ${rhs(T)}`,
+          [[`${q} = ${fr(`${p}${dot}${sP}`, sQ)}`, `Multipliziere beide Seiten mit ${M(sQ)} – dann steht ${M(sQ)} oben.`],
+           [`${q} = ${fr(sQ, `${p}${dot}${sP}`)}`, `Multipliziere beide Seiten mit ${M(sQ)}. ${p} bleibt im Zähler.`]])],
+      hints: [
+        `Suche ein komplettes Paar: <b>${p}</b> und <b>${P}</b> liegen sich gegenüber und sind beide bekannt. Dann hilft der <b>Sinussatz</b>.`,
+        `Sinussatz mit den beiden Paaren: ${D(sinLaw(p, q))}`,
+        `Mal ${M(sQ)} auf beiden Seiten: ${D(`${q} = ${rhs(T)}`)}`,
+      ],
+      traps: [[v => v[p] * DEG.sin(v[P]) / DEG.sin(v[Q]),
+        `Fast! Du hast die Sinus-Werte vertauscht. Die gesuchte Seite ${q} gehört zu ${M(sQ)} – der steht oben.`]],
+    };
+  },
+
+  sinAngle() {
+    // The known angle sits opposite the longer given side, so the wanted angle is acute and unique.
+    let tri, p, q;
+    do { tri = randTri(); [p, q] = shuffle(['a', 'b', 'c']); if (tri[p] < tri[q]) [p, q] = [q, p]; } while (tri[p] - tri[q] < 1);
+    const P = OPP[p], Q = OPP[q], sP = tr('sin', T(P)), sQ = tr('sin', T(Q));
+    const rhs = N => inv('sin', fr(`${N(q)}${dot}${tr('sin', N(P))}`, N(p)));
+    return {
+      kind: 'sin', tri, given: [p, P, q], want: Q, rhs,
+      calc: (T, v) => T.asin(v[q] * T.sin(v[P]) / v[p]),
+      steps: [pickSide(p, ' – dieses Paar kennst du komplett!'), pickSide(q), sinEq(p, q),
+        choice(`Stelle nach <b>${Q}</b> um. Welche Formel stimmt?`, `${T(Q)} = ${rhs(T)}`,
+          [[`${T(Q)} = ${inv('sin', fr(`${p}${dot}${sP}`, q))}`, `Erst nach ${M(sQ)} umstellen: ${M(`${sQ} = ${fr(`${q}${dot}${sP}`, p)}`)}. Dann ${M('\\sin^{-1}')}.`],
+           [`${T(Q)} = ${fr(`${q}${dot}${sP}`, p)}`, `Das ist erst ${M(sQ)}. Um den Winkel zu bekommen, brauchst du noch ${M('\\sin^{-1}')}.`]])],
+      hints: [
+        `Suche ein komplettes Paar: <b>${p}</b> und <b>${P}</b> liegen sich gegenüber und sind beide bekannt. Dann hilft der <b>Sinussatz</b>.`,
+        `Sinussatz: ${D(sinLaw(p, q))}. Umgedreht geht auch: ${D(`${fr(sQ, q)} = ${fr(sP, p)}`)}`,
+        `Nach ${M(sQ)} umstellen und ${M('\\sin^{-1}')} anwenden: ${D(`${T(Q)} = ${rhs(T)}`)}`,
+      ],
+      traps: [
+        [v => v[q] * DEG.sin(v[P]) / v[p], `Das ist erst ${M(sQ)}. Jetzt noch ${M('\\sin^{-1}')} (SHIFT + sin) anwenden!`],
+        [v => 180 - DEG.asin(v[q] * DEG.sin(v[P]) / v[p]),
+          `Das ist der stumpfe Winkel. Da ${q} kürzer ist als ${p}, muss ${Q} kleiner sein als ${P} – nimm direkt das Ergebnis von ${M('\\sin^{-1}')}.`],
+      ],
+    };
+  },
+
+  cosSide() {
+    const tri = randTri(), [p, q, r] = shuffle(['a', 'b', 'c']), P = OPP[p];
+    const inner = (T, v) => v[q] ** 2 + v[r] ** 2 - 2 * v[q] * v[r] * T.cos(v[P]);
+    const body = N => `${N(q)}^2 + ${N(r)}^2 - 2${dot}${N(q)}${dot}${N(r)}${dot}${tr('cos', N(P))}`;
+    const rhs = N => `\\sqrt{${body(N)}}`;
+    return {
+      kind: 'cos', tri, given: [q, r, P], want: p, rhs,
+      calc: (T, v) => Math.sqrt(inner(T, v)),
+      steps: [pickSide(p, ' – das ist die gesuchte Seite'), cosEq(p, q, r),
+        choice(`Stelle nach <b>${p}</b> um. Welche Formel stimmt?`, `${p} = ${rhs(T)}`,
+          [[`${p} = ${body(T)}`, `Das wäre ${M(p + '^2')}. Du musst noch die Wurzel ziehen.`],
+           [`${p} = ${q} + ${r} - \\sqrt{2${dot}${q}${dot}${r}${dot}${tr('cos', T(P))}}`, 'Die Wurzel kommt über den <b>ganzen</b> Ausdruck.']])],
+      hints: [
+        `Kein komplettes Paar bekannt, aber <b>zwei Seiten (${q}, ${r}) und der Winkel ${P} dazwischen</b> → <b>Kosinussatz</b>.`,
+        `Kosinussatz für die Seite gegenüber ${P}: ${D(cosLaw(p, q, r))}`,
+        `Am Ende die Wurzel ziehen: ${D(`${p} = ${rhs(T)}`)}`,
+      ],
+      traps: [
+        [v => inner(DEG, v), `Das ist ${M(p + '^2')}. Jetzt noch die Wurzel ziehen!`],
+        [v => Math.sqrt(v[q] ** 2 + v[r] ** 2 + 2 * v[q] * v[r] * DEG.cos(v[P])), `Vorzeichen-Fehler: vor ${M(`2${dot}${q}${dot}${r}${dot}${tr('cos', T(P))}`)} steht ein Minus.`],
+        [v => Math.sqrt((v[q] ** 2 + v[r] ** 2 - 2 * v[q] * v[r]) * DEG.cos(v[P])),
+          `Punkt vor Strich: erst ${M(`2${dot}${q}${dot}${r}${dot}${tr('cos', T(P))}`)} ausrechnen, dann von ${M(`${q}^2 + ${r}^2`)} abziehen.`],
+      ],
+    };
+  },
+
+  cosAngle() {
+    const tri = randTri(), [p, q, r] = shuffle(['a', 'b', 'c']), P = OPP[p], cP = tr('cos', T(P));
+    const ratio = v => (v[q] ** 2 + v[r] ** 2 - v[p] ** 2) / (2 * v[q] * v[r]);
+    const frac = (N, top = `${N(q)}^2 + ${N(r)}^2 - ${N(p)}^2`) => fr(top, `2${dot}${N(q)}${dot}${N(r)}`);
+    const rhs = N => inv('cos', frac(N));
+    return {
+      kind: 'cos', tri, given: ['a', 'b', 'c'], want: P, rhs,
+      calc: (T, v) => T.acos(ratio(v)),
+      steps: [pickSide(p), cosEq(p, q, r),
+        choice(`Stelle nach <b>${P}</b> um. Welche Formel stimmt?`, `${T(P)} = ${rhs(T)}`,
+          [[`${T(P)} = ${inv('cos', frac(T, `${p}^2 - ${q}^2 - ${r}^2`))}`, `Vorzeichen prüfen: bring ${M(p + '^2')} nach rechts und ${M(`2${dot}${q}${dot}${r}${dot}${cP}`)} nach links.`],
+           [`${T(P)} = ${frac(T)}`, `Das ist erst ${M(cP)}. Um den Winkel zu bekommen, brauchst du noch ${M('\\cos^{-1}')}.`]])],
+      hints: [
+        `Du kennst <b>alle drei Seiten</b>, aber keinen Winkel → <b>Kosinussatz</b>. Nimm die Form, in der ${P} vorkommt.`,
+        `Kosinussatz: ${D(cosLaw(p, q, r))}`,
+        `Nach ${M(cP)} umstellen, dann ${M('\\cos^{-1}')}: ${D(`${T(P)} = ${rhs(T)}`)}`,
+      ],
+      traps: [
+        [v => ratio(v), `Das ist erst ${M(cP)}. Jetzt noch ${M('\\cos^{-1}')} (SHIFT + cos) anwenden!`],
+        [v => 180 - DEG.acos(ratio(v)), `Vorzeichen prüfen: im Zähler steht ${M(`${q}^2 + ${r}^2 - ${p}^2`)}.`],
+      ],
+    };
+  },
+};
+
+const KINDS = { rt: ['rt'], sin: ['sinSide', 'sinAngle'], cos: ['cosSide', 'cosAngle'], mix: ['sinSide', 'sinAngle', 'cosSide', 'cosAngle'] };
+
+function makeTask(topic) {
+  const t = GEN[any(KINDS[topic])]();
+  t.v = { ...t.tri };
+  t.given.forEach(k => { t.v[k] = isAng(k) ? Math.round(t.v[k]) : r1(t.v[k]); });
+  // Answer is computed from the rounded givens, so it matches what she can compute
+  t.answer = t.calc(DEG, t.v);
+  t.traps = [[v => t.calc(RAD, v), 'Dein Taschenrechner steht wohl auf RAD. Stell ihn auf DEG (Grad) um!'], ...t.traps]
+    .map(([f, msg]) => ({ val: f(t.v), msg })).filter(x => isFinite(x.val));
+  t.angles ||= ['α', 'β', 'γ'];
+  t.label ||= k => isAng(k) ? `den Winkel ${k}` : `die Seite ${k}`;
+  if (topic === 'mix') {
+    const sin = t.kind === 'sin';
+    t.steps.unshift({ q: 'Welcher Satz passt zu dieser Aufgabe?', done: sin ? 'Sinussatz' : 'Kosinussatz', opts: [
+      { t: 'Sinussatz', ok: sin, why: 'Für den Sinussatz brauchst du ein komplettes Paar: eine Seite und den Winkel gegenüber. Das hast du hier nicht.' },
+      { t: 'Kosinussatz', ok: !sin, why: 'Du kennst ein komplettes Paar (Seite + Gegenwinkel) – das ist der Fall für den Sinussatz!' }] });
+  }
+  t.base = shuffle(['A', 'B', 'C']); t.flip = Math.random() < .5;
+  t.shown = new Set(); t.g = 0; t.hint = 0;
+  return t;
+}
+
+if (typeof document !== 'undefined') {
+const $ = id => document.getElementById(id);
+let t, topic = localStorage.getItem('topic') || 'rt', score = { ok: 0, all: 0 };
+const num = k => fmt(t.v[k]).replace(',', '{,}') + (isAng(k) ? '^\\circ' : '');
+const tex = () => window.renderMathInElement?.(document.body, { delimiters: [{ left: '$', right: '$', display: false }] });
 
 function newTask() {
-  const fn = ['sin', 'cos', 'tan'][Math.floor(Math.random() * 3)];
-  const [num, den, code] = FN[fn];
-  const want = [num, den, 'alpha'][Math.floor(Math.random() * 3)];
-  const given = [num, den, 'alpha'].filter(k => k !== want);
-  // Build a consistent triangle, then round the given values as shown to the user
-  const alpha = Math.round(rnd(20, 70)), c = rnd(5, 15);
-  const v = { alpha, a: c * Math.sin(rad(alpha)), b: c * Math.cos(rad(alpha)), c };
-  given.forEach(k => { if (k !== 'alpha') v[k] = r1(v[k]); });
-  // Answer is computed from the rounded given values, so it matches what the user can compute
-  const f = { sin: Math.sin, cos: Math.cos, tan: Math.tan }[fn];
-  const inv = { sin: Math.asin, cos: Math.acos, tan: Math.atan }[fn];
-  let answer;
-  if (want === num) answer = v[den] * f(rad(v.alpha));
-  else if (want === den) answer = v[num] / f(rad(v.alpha));
-  else answer = deg(inv(v[num] / v[den]));
-  t = { fn, num, den, code, want, given, v, answer,
-        flip: Math.random() < .5, aOnTop: Math.random() < .5 };
-  hintStep = 0; t.g = 0; t.shown = new Set(); t.steps = buildSteps();
-  document.getElementById('task').innerHTML =
-    `Gegeben: ${given.map(k => (k === 'alpha' ? 'α' : k) + ' = ' + show(k, v[k])).join(', ')}.<br>` +
-    `Berechne <b>${label(want)}</b>${want === 'alpha' ? ' (in Grad)' : ' (in cm)'}. Runde auf 2 Nachkommastellen.`;
-  ['feedback', 'hints'].forEach(id => document.getElementById(id).innerHTML = '');
-  document.getElementById('solution').hidden = true;
-  document.getElementById('answer').value = '';
+  t = makeTask(topic);
+  $('task').innerHTML = `Gegeben: ${t.given.map(k => `<span style="white-space:nowrap">${k} = ${show(k, t.v[k])}</span>`).join(', ')}.<br>` +
+    `Berechne <b>${t.label(t.want)}</b> ${isAng(t.want) ? '(in Grad)' : '(in cm)'}. Runde auf 2 Nachkommastellen.`;
+  ['feedback', 'hints'].forEach(id => $(id).innerHTML = '');
+  $('solution').hidden = true;
+  $('answer').value = '';
+  document.querySelectorAll('#topics button').forEach(b => b.setAttribute('aria-pressed', b.dataset.topic === topic));
+  document.querySelectorAll('[data-for]').forEach(d => d.hidden = !d.dataset.for.split(' ').includes(topic));
   draw(); guide();
 }
 
 function draw() {
-  const { v, given, want, flip, aOnTop } = t;
-  const W = 440, H = 320, pad = 55;
-  // Right angle at C. Legs: b is adjacent to α (at A), a is opposite.
-  const hLen = aOnTop ? v.a : v.b, vLen = aOnTop ? v.b : v.a;
-  const s = Math.min((W - 2 * pad) / hLen, (H - 2 * pad) / vLen);
-  const ox = (W - hLen * s) / 2, oy = (H + vLen * s) / 2;
-  const X = x => flip ? W - (ox + x) : ox + x;
-  const C = [X(0), oy], P = [X(hLen * s), oy], Q = [X(0), oy - vLen * s];
-  const [A, B] = aOnTop ? [Q, P] : [P, Q];
-  const G = [(A[0] + B[0] + C[0]) / 3, (A[1] + B[1] + C[1]) / 3];
+  const W = 460, H = 320, padX = 100, padY = 40, T = t.tri;
+  // Triangle with A at the origin and AB on the x-axis, then rotate so the chosen base is horizontal
+  const raw = { A: [0, 0], B: [T.c, 0], C: [T.b * DEG.cos(T.α), T.b * DEG.sin(T.α)] };
+  const [i, j, k] = t.base, o = raw[i];
+  const th = -Math.atan2(raw[j][1] - o[1], raw[j][0] - o[0]), cs = Math.cos(th), sn = Math.sin(th);
+  const rot = ([x, y]) => [(x - o[0]) * cs - (y - o[1]) * sn, (x - o[0]) * sn + (y - o[1]) * cs];
+  const up = rot(raw[k])[1] > 0 ? -1 : 1, fx = t.flip ? -1 : 1;
+  const P = {}; for (const n in raw) { const [x, y] = rot(raw[n]); P[n] = [x * fx, y * up]; }
+  const xs = Object.values(P).map(p => p[0]), ys = Object.values(P).map(p => p[1]);
+  const [x0, x1, y0, y1] = [Math.min(...xs), Math.max(...xs), Math.min(...ys), Math.max(...ys)];
+  const s = Math.min((W - 2 * padX) / (x1 - x0), (H - 2 * padY) / (y1 - y0));
+  const dx = (W - (x1 - x0) * s) / 2 - x0 * s, dy = (H - (y1 - y0) * s) / 2 - y0 * s;
+  for (const n in P) P[n] = [P[n][0] * s + dx, P[n][1] * s + dy];
+
+  const G = [(P.A[0] + P.B[0] + P.C[0]) / 3, (P.A[1] + P.B[1] + P.C[1]) / 3];
   const unit = (p, q) => { const d = Math.hypot(q[0] - p[0], q[1] - p[1]); return [(q[0] - p[0]) / d, (q[1] - p[1]) / d]; };
-  const add = (p, u, k) => [p[0] + u[0] * k, p[1] + u[1] * k];
-  const out = (p, k) => add(p, unit(G, p), k); // push away from centroid
-  const txt = (p, s, cls = '') => `<text x="${p[0]}" y="${p[1]}" text-anchor="middle" dominant-baseline="middle" class="${cls}">${s}</text>`;
+  const add = (p, u, f) => [p[0] + u[0] * f, p[1] + u[1] * f];
+  const anchor = u => u[0] > .35 ? 'start' : u[0] < -.35 ? 'end' : 'middle';
+  const txt = (p, u, str, cls = '') => `<text x="${p[0]}" y="${p[1]}" text-anchor="${anchor(u)}" dominant-baseline="middle" class="${cls}">${str}</text>`;
   const xy = (p, q) => `x1="${p[0]}" y1="${p[1]}" x2="${q[0]}" y2="${q[1]}"`;
-  const line = (p, q, k) => `<line class="side ${CLS[k]} ${t.shown.has(k) ? 'on' : ''}" ${xy(p, q)}/>`;
-  const hit = (p, q, k) => `<line class="hit" data-side="${k}" ${xy(p, q)}/>`;
-  const sideText = k => given.includes(k) ? `${k} = ${fmt(v[k])} cm` : k === want ? `${k} = ?` : k;
-  const mid = (p, q) => [(p[0] + q[0]) / 2, (p[1] + q[1]) / 2];
-  // Right-angle marker
-  const uA = unit(C, A), uB = unit(C, B), m = 16;
-  const sq = [add(C, uA, m), add(add(C, uA, m), uB, m), add(C, uB, m)];
-  // Angle arc at A
-  const r = 34, u1 = unit(A, C), u2 = unit(A, B);
-  const p1 = add(A, u1, r), p2 = add(A, u2, r);
-  const sweep = u1[0] * u2[1] - u1[1] * u2[0] > 0 ? 1 : 0;
-  const bis = unit([0, 0], [u1[0] + u2[0], u1[1] + u2[1]]);
-  const alphaText = given.includes('alpha') ? `α=${fmt(v.alpha)}°` : want === 'alpha' ? 'α=?' : 'α';
-  const svg = document.getElementById('tri');
-  svg.innerHTML =
-    `<polygon points="${[A, B, C].join(' ')}" fill="#eef0ff"/>` +
-    `<polyline points="${sq.join(' ')}" fill="none" stroke="#333" stroke-width="1.5"/>` +
-    `<circle cx="${C[0] + (uA[0] + uB[0]) * m / 2}" cy="${C[1] + (uA[1] + uB[1]) * m / 2}" r="2.5"/>` +
-    `<path d="M${p1} A${r},${r} 0 0 ${sweep} ${p2}" fill="#f0b40055" stroke="#c90" stroke-width="2"/>` +
-    line(C, B, 'a') + line(A, C, 'b') + line(A, B, 'c') +
-    txt(out(A, 18), 'A') + txt(out(B, 18), 'B') + txt(out(C, 18), 'C') +
-    txt(add(A, bis, r + 30), alphaText) +
-    ['a', 'b', 'c'].map(k => {
-      const [p, q] = { a: [C, B], b: [A, C], c: [A, B] }[k];
-      return txt(out(mid(p, q), 22), sideText(k), t.shown.has(k) ? CLS[k] + '-t' : '') + hit(p, q, k);
-    }).join('');
+  const val = k => t.given.includes(k) ? `${k} = ${show(k, t.v[k])}` : k === t.want ? `${k} = ?` : k;
+  let out = `<polygon points="${[P.A, P.B, P.C].join(' ')}" fill="#eef0ff"/>`;
+  if (t.right) {
+    const uA = unit(P.C, P.A), uB = unit(P.C, P.B), m = 16, C = P.C;
+    out += `<polyline points="${[add(C, uA, m), add(add(C, uA, m), uB, m), add(C, uB, m)].join(' ')}" fill="none" stroke="#333" stroke-width="1.5"/>` +
+      `<circle cx="${C[0] + (uA[0] + uB[0]) * m / 2}" cy="${C[1] + (uA[1] + uB[1]) * m / 2}" r="2.5"/>`;
+  }
+  for (const g of t.angles) {
+    const V = P[VTX[g]], [U1, U2] = SIDE[OPP[g]].map(n => P[n]), r = 30;
+    const u1 = unit(V, U1), u2 = unit(V, U2), sweep = u1[0] * u2[1] - u1[1] * u2[0] > 0 ? 1 : 0;
+    const cls = t.right ? 'n' : OPP[g], u = unit(G, V);
+    out += `<path d="M${V} L${add(V, u1, r)} A${r},${r} 0 0 ${sweep} ${add(V, u2, r)} Z" class="arc ${cls}"/>` +
+      txt(add(V, u, 16), u, val(g), t.right ? '' : 't-' + OPP[g]);
+  }
+  for (const k of ['a', 'b', 'c']) {
+    const [p, q] = SIDE[k].map(n => P[n]), on = t.shown.has(k);
+    const m = [(p[0] + q[0]) / 2, (p[1] + q[1]) / 2], d = unit(p, q), V = P[VTX[OPP[k]]];
+    // Normal of the side, pointing away from the opposite vertex
+    let u = [-d[1], d[0]]; if (u[0] * (m[0] - V[0]) + u[1] * (m[1] - V[1]) < 0) u = [-u[0], -u[1]];
+    out += `<line class="side ${k} ${on ? 'on' : ''}" ${xy(p, q)}/>` + txt(add(m, u, 20), u, val(k), on ? 't-' + k : '');
+  }
+  t.P = P;
+  $('tri').innerHTML = out;
 }
+
+const full = N => `${T(t.want)} = ${t.rhs(N)}`;
 
 function hint() {
-  const { fn, num, den, code, want, given } = t;
-  const steps = [
-    `1. Benenne die Seiten aus Sicht von α: a ist die <b class="opp-t">Gegenkathete</b>, b die <b class="adj-t">Ankathete</b>, c die <b class="hyp-t">Hypotenuse</b> (gegenüber dem rechten Winkel). Siehe Farben im Bild.`,
-    `2. Beteiligt sind ${[num, den].map(k => NAME[k]).join(' und ')} (dazu α). Welche Formel verbindet diese? → <b>${code}</b>: ${fn}(α) = ${NAME[num]} / ${NAME[den]} = ${num} / ${den}`,
-    `3. Umstellen nach dem Gesuchten: <b>${formula()}</b>`,
-  ];
-  if (hintStep === 0) { ['a', 'b', 'c'].forEach(k => t.shown.add(k)); draw(); }
-  if (hintStep < steps.length) document.getElementById('hints').insertAdjacentHTML('beforeend', `<p>${steps[hintStep++]}</p>`);
-}
-
-function formula(withNumbers) {
-  const { fn, num, den, want, v } = t;
-  const g = k => withNumbers ? (k === 'alpha' ? fmt(v.alpha) + '°' : fmt(v[k])) : (k === 'alpha' ? 'α' : k);
-  if (want === num) return `${num} = ${g(den)} · ${fn}(${g('alpha')})`;
-  if (want === den) return `${den} = ${g(num)} / ${fn}(${g('alpha')})`;
-  return `α = ${fn}⁻¹(${g(num)} / ${g(den)})`;
+  if (t.hint === 0) { ['a', 'b', 'c'].forEach(k => t.shown.add(k)); draw(); }
+  if (t.hint < t.hints.length) $('hints').insertAdjacentHTML('beforeend', `<p>${t.hint + 1}. ${t.hints[t.hint++]}</p>`);
+  tex();
 }
 
 function solve() {
-  while (hintStep < 3) hint();
+  while (t.hint < t.hints.length) hint();
   t.g = t.steps.length; guide();
-  const el = document.getElementById('solution');
-  el.innerHTML = `Lösung: ${formula()} = ${formula(true).split(' = ')[1]} ≈ <b>${show(t.want, t.answer)}</b>`;
-  el.hidden = false;
-}
-
-// Guided mode: name the sides, pick the function, pick the rearranged formula, then calculate.
-function buildSteps() {
-  const { fn, num, den, want, code } = t;
-  const side = (k, q, why) => ({ side: k, q, why, done: `${NAME[k]} ist ${k}` });
-  const right = formula();
-  const wrong = want === num ? [`${num} = ${den} / ${fn}(α)`, `${num} = ${fn}(α) / ${den}`]
-              : want === den ? [`${den} = ${num} · ${fn}(α)`, `${den} = ${fn}(α) / ${num}`]
-              : [`α = ${fn}⁻¹(${den} / ${num})`, `α = ${fn}(${num} / ${den})`];
-  const how = want === num ? `Multipliziere beide Seiten mit ${den}.`
-            : want === den ? `Multipliziere beide Seiten mit ${den} und teile dann durch ${fn}(α).`
-            : `Wende die Umkehrfunktion ${fn}⁻¹ auf beide Seiten an – das Verhältnis ${num} / ${den} bleibt gleich.`;
-  return [
-    side('c', 'Klicke im Bild auf die <b>Hypotenuse</b>.', 'Die Hypotenuse liegt gegenüber dem rechten Winkel und ist die längste Seite.'),
-    side('a', 'Klicke auf die <b>Gegenkathete</b> von α.', 'Die Gegenkathete liegt α gegenüber – sie berührt den Winkel α nicht.'),
-    side('b', 'Klicke auf die <b>Ankathete</b> von α.', 'Die Ankathete liegt direkt am Winkel α an und ist nicht die Hypotenuse.'),
-    { q: `In der Aufgabe geht es um die <b>${NAME[num]}</b>, die <b>${NAME[den]}</b> und α. Welche Funktion verbindet sie?`,
-      opts: ['sin', 'cos', 'tan'], right: fn, done: `${code}: ${fn}(α) = ${num} / ${den}`,
-      why: x => `${x}(α) = ${NAME[FN[x][0]]} / ${NAME[FN[x][1]]} – das sind nicht die Seiten aus der Aufgabe.` },
-    { q: `Stelle ${fn}(α) = ${num} / ${den} nach <b>${want === 'alpha' ? 'α' : want}</b> um. Welche Formel stimmt?`,
-      // ponytail: biased sort-shuffle, fine for 3 options
-      opts: [right, ...wrong].sort(() => Math.random() - .5), right, done: right, why: () => how },
-  ];
+  $('solution').innerHTML = `Lösung:<br>${D(full(T))}<br>${D('= ' + t.rhs(num))}<br>≈ <b>${show(t.want, t.answer)}</b>`;
+  $('solution').hidden = false;
+  tex();
 }
 
 function guide() {
-  const on = document.getElementById('guided').checked, s = on && t.steps[t.g];
-  document.getElementById('guide').hidden = !on;
-  document.getElementById('form').hidden = !!s;
-  document.getElementById('gdone').innerHTML = t.steps.slice(0, t.g).map(x => `<li>✓ ${x.done}</li>`).join('');
-  document.getElementById('gq').innerHTML = s ? s.q : `Jetzt ausrechnen: <b>${formula()}</b> – gib dein Ergebnis ein.`;
-  document.getElementById('gopts').innerHTML = s && s.opts ? s.opts.map((o, i) => `<button type="button" data-i="${i}">${o}</button>`).join('') : '';
-  document.getElementById('tri').classList.toggle('picking', !!(s && s.side));
-  if (!s) document.getElementById('answer').focus();
+  const on = $('guided').checked, s = on && t.steps[t.g];
+  $('guide').hidden = !on;
+  $('form').hidden = !!s;
+  $('gdone').innerHTML = t.steps.slice(0, t.g).map(x => `<li>✓ ${x.done}</li>`).join('');
+  $('gq').innerHTML = s ? s.q : `Jetzt ausrechnen:<br>${D(full(T))}<br>Setze die Werte ein und gib dein Ergebnis ein.`;
+  $('gopts').innerHTML = s && s.opts ? s.opts.map((o, i) => `<button type="button" data-i="${i}">${o.t}</button>`).join('') : '';
+  $('tri').classList.toggle('picking', !!(s && s.side));
+  tex();
 }
 
 function pick(x) {
-  const s = document.getElementById('guided').checked && t.steps[t.g], fb = document.getElementById('feedback');
+  const s = $('guided').checked && t.steps[t.g], fb = $('feedback');
   if (!s) return;
-  const ok = s.side ? x === s.side : s.opts[x] === s.right;
+  const ok = s.side ? x === s.side : s.opts[x].ok;
   fb.className = ok ? 'ok' : 'bad';
-  fb.innerHTML = ok ? 'Richtig!' : 'Nicht ganz. ' + (s.side ? s.why : s.why(s.opts[x]));
+  fb.innerHTML = ok ? 'Richtig!' : 'Nicht ganz. ' + (s.side ? s.why : s.opts[x].why);
+  tex();
   if (!ok) return;
   if (s.side) { t.shown.add(s.side); draw(); }
   t.g++; guide();
+  if (!t.steps[t.g]) $('answer').focus();
 }
 
 function check(e) {
   e.preventDefault();
-  const raw = document.getElementById('answer').value.replace(',', '.').replace(/[^\d.\-]/g, '');
-  const x = parseFloat(raw), fb = document.getElementById('feedback');
+  const x = parseFloat($('answer').value.replace(',', '.').replace(/[^\d.\-]/g, '')), fb = $('feedback');
   if (isNaN(x)) { fb.className = 'bad'; fb.textContent = 'Bitte gib eine Zahl ein.'; return; }
   // ponytail: tolerance absorbs rounding differences (angle ±0.5°, side ±1 % or ±0.05 cm)
-  const tol = t.want === 'alpha' ? 0.5 : Math.max(0.05, Math.abs(t.answer) * 0.01);
+  const tol = isAng(t.want) ? 0.5 : Math.max(0.05, Math.abs(t.answer) * 0.01);
   const ok = Math.abs(x - t.answer) <= tol;
   score.all++; if (ok) score.ok++;
-  document.getElementById('score').textContent = `${score.ok} / ${score.all} richtig`;
+  $('score').textContent = `${score.ok} / ${score.all} richtig`;
   fb.className = ok ? 'ok' : 'bad';
-  fb.textContent = ok ? `Richtig! ${label(t.want)[0].toUpperCase() + label(t.want).slice(1)} ≈ ${show(t.want, t.answer)} 🎉`
-                      : 'Leider falsch. Versuch es nochmal oder hol dir einen Tipp.';
+  const trap = !ok && t.traps.find(tr => Math.abs(x - tr.val) <= Math.max(0.02, Math.abs(tr.val) * 0.01));
+  fb.innerHTML = ok ? `Richtig! ${t.want} ≈ ${show(t.want, t.answer)} 🎉`
+    : trap ? trap.msg : 'Leider falsch. Versuch es nochmal oder hol dir einen Tipp.';
+  if (ok) $('newBtn').focus();
+  tex();
 }
 
-document.getElementById('form').addEventListener('submit', check);
-document.getElementById('hintBtn').onclick = hint;
-document.getElementById('solBtn').onclick = solve;
-document.getElementById('newBtn').onclick = newTask;
-document.getElementById('guided').onchange = guide;
-document.getElementById('tri').onclick = e => { const k = e.target.dataset.side; if (k && t.steps[t.g]?.side) pick(k); };
-document.getElementById('gopts').onclick = e => { const i = e.target.dataset.i; if (i) pick(+i); };
+$('form').addEventListener('submit', check);
+$('hintBtn').onclick = hint;
+$('solBtn').onclick = solve;
+$('newBtn').onclick = newTask;
+$('guided').onchange = guide;
+// Tap picks the nearest side (point-to-segment distance in viewBox units)
+$('tri').onclick = e => {
+  if (!t.steps[t.g]?.side) return;
+  const r = $('tri').getBoundingClientRect(), x = (e.clientX - r.left) * 460 / r.width, y = (e.clientY - r.top) * 320 / r.height;
+  const dist = k => { const [p, q] = SIDE[k].map(n => t.P[n]), dx = q[0] - p[0], dy = q[1] - p[1];
+    const f = Math.max(0, Math.min(1, ((x - p[0]) * dx + (y - p[1]) * dy) / (dx * dx + dy * dy)));
+    return Math.hypot(x - p[0] - f * dx, y - p[1] - f * dy); };
+  const k = ['a', 'b', 'c'].reduce((best, k) => dist(k) < dist(best) ? k : best);
+  if (dist(k) < 60) pick(k);
+};
+$('gopts').onclick = e => { const b = e.target.closest('button'); if (b) pick(+b.dataset.i); };
+$('topics').onclick = e => { const b = e.target.closest('button'); if (b) { topic = b.dataset.topic; localStorage.setItem('topic', topic); newTask(); } };
 newTask();
+}
 </script>
 </body>
 </html>
