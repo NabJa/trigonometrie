@@ -97,8 +97,12 @@
   </div>
   <div data-for="sin mix story">
     <p><b>Sinussatz</b></p>
-    <div class="formel">$\displaystyle \color{#d33}\frac{a}{\sin(\alpha)} \color{#222} = \color{#27c}\frac{b}{\sin(\beta)} \color{#222} = \color{#2a2}\frac{c}{\sin(\gamma)}$</div>
+    <div class="formel">$\displaystyle \frac{\color{#d33}a}{\color{#27c}b} = \frac{\color{#d33}\sin(\alpha)}{\color{#27c}\sin(\beta)}$<div style="height:.7rem"></div>$\displaystyle \frac{\color{#27c}b}{\color{#2a2}c} = \frac{\color{#27c}\sin(\beta)}{\color{#2a2}\sin(\gamma)}$<div style="height:.7rem"></div>$\displaystyle \frac{\color{#2a2}c}{\color{#d33}a} = \frac{\color{#2a2}\sin(\gamma)}{\color{#d33}\sin(\alpha)}$</div>
+    <p>Links stehen zwei Seiten, rechts der Sinus ihrer Gegenwinkel – <b>in derselben Reihenfolge</b>: oben das eine Paar, unten das andere.</p>
+    <p>Du darfst beide Brüche umdrehen, z. B. $\dfrac{b}{a} = \dfrac{\sin(\beta)}{\sin(\alpha)}$. <b>Tipp:</b> Schreib das Gesuchte immer <b>oben links</b> hin.</p>
     <p>Wann? Du kennst ein <b>komplettes Paar</b> (eine Seite und ihren Gegenwinkel) und noch eine Seite oder einen Winkel.</p>
+    <p><b>Umstellen:</b> Steht das Gesuchte in einem Bruch, z. B. $\dfrac{x}{4} = 3$, dann mach das Gegenteil von „geteilt durch 4“: <b>beide Seiten mal 4</b>.
+      Links kürzt sich die 4 weg: $x = 3 \cdot 4 = 12$.</p>
   </div>
   <div data-for="cos mix story">
     <p><b>Kosinussatz</b></p>
@@ -157,7 +161,8 @@ const tr = (f, x) => `\\${f}(${x})`;
 const inv = (f, x) => `\\${f}^{-1}\\!\\left(${x}\\right)`;
 const dot = ' \\cdot ';
 const cosLaw = (p, q, r, sign = '-', ang = OPP[p]) => `${p}^2 = ${q}^2 + ${r}^2 ${sign} 2${dot}${q}${dot}${r}${dot}${tr('cos', T(ang))}`;
-const sinLaw = (p, q) => `${fr(q, tr('sin', T(OPP[q])))} = ${fr(p, tr('sin', T(OPP[p])))}`;
+// Ratio form with the wanted pair on top: q/p = sin(Q)/sin(P), or flipped sides (angle first) when an angle is wanted.
+const sinLaw = (p, q, angFirst, s = fr(q, p), w = fr(tr('sin', T(OPP[q])), tr('sin', T(OPP[p])))) => angFirst ? `${w} = ${s}` : `${s} = ${w}`;
 
 // Random non-right triangle: all angles ≥ 25°, none within 5° of 90°, longest side 8–14 cm.
 function randTri() {
@@ -176,9 +181,12 @@ const pickSide = (k, extra = '') => ({ side: k, done: `${k} liegt ${OPP[k]} gege
 const choice = (q, right, wrong) =>
   ({ q, done: D(right), opts: shuffle([{ t: D(right), ok: true }, ...wrong.map(([t, why]) => ({ t: D(t), why }))]) });
 
-const sinEq = (p, q) => choice('Welche Gleichung ist der richtige Sinussatz?', sinLaw(p, q),
-  [[`${fr(q, tr('sin', T(OPP[p])))} = ${fr(p, tr('sin', T(OPP[q])))}`, 'Jede Seite muss durch den Sinus ihres <b>Gegenwinkels</b> geteilt werden.'],
-   [`${q}${dot}${tr('sin', T(OPP[q]))} = ${p}${dot}${tr('sin', T(OPP[p]))}`, `Im Sinussatz wird geteilt, nicht malgenommen: ${M(fr('\\text{Seite}', '\\sin(\\text{Gegenwinkel})'))}.`]]);
+const sinEq = (p, q, angFirst) => {
+  const sP = tr('sin', T(OPP[p])), sQ = tr('sin', T(OPP[q])), eq = (s, w) => angFirst ? `${w} = ${s}` : `${s} = ${w}`;
+  return choice('Welche Gleichung ist der richtige Sinussatz?', sinLaw(p, q, angFirst),
+    [[eq(fr(q, p), fr(sP, sQ)), `Oben müssen <b>${q}</b> und ${M(sQ)} stehen – sie gehören zusammen (gegenüber). Unten <b>${p}</b> und ${M(sP)}.`],
+     [eq(fr(p, q), fr(sQ, sP)), 'Ein Bruch ist umgedreht, der andere nicht. Umdrehen darfst du nur <b>beide</b> Brüche zusammen.']]);
+};
 const cosEq = (p, q, r) => choice('Welche Gleichung ist der richtige Kosinussatz?', cosLaw(p, q, r),
   [[cosLaw(p, q, r, '+'), `Vor ${M(`2${dot}\\ldots${dot}\\cos`)} steht im Kosinussatz ein <b>Minus</b>.`],
    [cosLaw(p, q, r, '-', OPP[q]), `Im cos steht der Winkel, der der Seite links (${p}) gegenüberliegt – also ${OPP[p]}.`]]);
@@ -240,13 +248,20 @@ const GEN = {
       kind: 'sin', tri, given: [p, P, Q], want: q, rhs,
       calc: (T, v) => v[p] * T.sin(v[Q]) / T.sin(v[P]),
       steps: [pickSide(p, ' – dieses Paar kennst du komplett!'), pickSide(q), sinEq(p, q),
-        choice(`Stelle nach <b>${q}</b> um. Welche Formel stimmt?`, `${q} = ${rhs(T)}`,
-          [[`${q} = ${fr(`${p}${dot}${sP}`, sQ)}`, `Multipliziere beide Seiten mit ${M(sQ)} – dann steht ${M(sQ)} oben.`],
-           [`${q} = ${fr(sQ, `${p}${dot}${sP}`)}`, `Multipliziere beide Seiten mit ${M(sQ)}. ${p} bleibt im Zähler.`]])],
+        { ...choiceT(`<b>${q}</b> soll allein stehen. Gerade steht da ${M(fr(q, p))}, also „${q} geteilt durch ${p}“. Was machst du?`,
+            `Beide Seiten mal ${p}`,
+            [[`Beide Seiten durch ${p}`, `Das Gegenteil von „geteilt durch ${p}“ ist „<b>mal</b> ${p}“.`],
+             [`Beide Seiten mal ${M(sQ)}`, `${M(sQ)} steht auf der anderen Seite und stört nicht. Weg muss das ${p} unter dem ${q}.`]]),
+          done: `Beide Seiten mal ${p}: ${D(`${fr(q, p)}${dot}${p} = ${fr(sQ, sP)}${dot}${p}`)}` },
+        choice(`Links kürzt sich ${p} weg. Welche Formel kommt heraus?`, `${q} = ${rhs(T)}`,
+          [[`${q} = ${fr(`${p}${dot}${sP}`, sQ)}`, `Das ${p} kommt nur zum <b>Zähler</b> (oben) dazu. Der Bruch ${M(fr(sQ, sP))} bleibt, wie er ist.`],
+           [`${q} = ${fr(sQ, `${p}${dot}${sP}`)}`, `Mal ${p} heißt: ${p} kommt nach <b>oben</b> in den Zähler, nicht nach unten.`]])],
       hints: [
         `Suche ein komplettes Paar: <b>${p}</b> und <b>${P}</b> liegen sich gegenüber und sind beide bekannt. Dann hilft der <b>Sinussatz</b>.`,
-        `Sinussatz mit den beiden Paaren: ${D(sinLaw(p, q))}`,
-        `Mal ${M(sQ)} auf beiden Seiten: ${D(`${q} = ${rhs(T)}`)}`,
+        `Schreib den Sinussatz so, dass die gesuchte Seite <b>${q}</b> oben links steht: ${D(sinLaw(p, q))}<br>Oben: ${q} und ${M(sQ)} (gehören zusammen). Unten: ${p} und ${M(sP)} (gehören zusammen).`,
+        `${q} soll allein stehen. ${M(fr(q, p))} heißt „${q} geteilt durch ${p}“. Das Gegenteil davon ist „mal ${p}“. Also beide Seiten mal ${p}: ${D(`${fr(q, p)}${dot}${p} = ${fr(sQ, sP)}${dot}${p}`)}`,
+        `Links kürzt sich ${p} weg (${M(`${p} : ${p} = 1`)}). Rechts kommt ${p} in den Zähler: ${D(`${q} = ${rhs(T)}`)}`,
+        N => `Zahlen einsetzen und in den Taschenrechner tippen: ${D(`${q} = ${rhs(N)}`)}`,
       ],
       traps: [[v => v[p] * DEG.sin(v[P]) / DEG.sin(v[Q]),
         `Fast! Du hast die Sinus-Werte vertauscht. Die gesuchte Seite ${q} gehört zu ${M(sQ)} – der steht oben.`]],
@@ -262,14 +277,25 @@ const GEN = {
     return {
       kind: 'sin', tri, given: [p, P, q], want: Q, rhs,
       calc: (T, v) => T.asin(v[q] * T.sin(v[P]) / v[p]),
-      steps: [pickSide(p, ' – dieses Paar kennst du komplett!'), pickSide(q), sinEq(p, q),
-        choice(`Stelle nach <b>${Q}</b> um. Welche Formel stimmt?`, `${T(Q)} = ${rhs(T)}`,
-          [[`${T(Q)} = ${inv('sin', fr(`${p}${dot}${sP}`, q))}`, `Erst nach ${M(sQ)} umstellen: ${M(`${sQ} = ${fr(`${q}${dot}${sP}`, p)}`)}. Dann ${M('\\sin^{-1}')}.`],
-           [`${T(Q)} = ${fr(`${q}${dot}${sP}`, p)}`, `Das ist erst ${M(sQ)}. Um den Winkel zu bekommen, brauchst du noch ${M('\\sin^{-1}')}.`]])],
+      steps: [pickSide(p, ' – dieses Paar kennst du komplett!'), pickSide(q), sinEq(p, q, true),
+        { ...choiceT(`Zuerst soll ${M(sQ)} allein stehen. Gerade steht da ${M(fr(sQ, sP))}, also „${M(sQ)} geteilt durch ${M(sP)}“. Was machst du?`,
+            `Beide Seiten mal ${M(sP)}`,
+            [[`Beide Seiten durch ${M(sP)}`, `Das Gegenteil von „geteilt durch ${M(sP)}“ ist „<b>mal</b> ${M(sP)}“.`],
+             [`Sofort ${M('\\sin^{-1}')} drücken`, `Erst muss ${M(sQ)} ganz allein stehen. Im Moment steht es noch in einem Bruch.`]]),
+          done: `Beide Seiten mal ${M(sP)}: ${D(`${fr(sQ, sP)}${dot}${sP} = ${fr(q, p)}${dot}${sP}`)}` },
+        choice(`Links kürzt sich ${M(sP)} weg. Was steht jetzt da?`, `${sQ} = ${fr(`${q}${dot}${sP}`, p)}`,
+          [[`${sQ} = ${fr(q, `${p}${dot}${sP}`)}`, `Mal ${M(sP)} heißt: es kommt nach <b>oben</b> in den Zähler, nicht nach unten.`],
+           [`${sQ} = ${fr(`${p}${dot}${sP}`, q)}`, `Der Bruch ${M(fr(q, p))} bleibt, wie er ist: ${q} oben, ${p} unten.`]]),
+        choice(`Du kennst jetzt ${M(sQ)}, willst aber den Winkel <b>${Q}</b>. Welche Formel stimmt?`, `${T(Q)} = ${rhs(T)}`,
+          [[`${T(Q)} = ${fr(`${q}${dot}${sP}`, p)}`, `Das ist erst ${M(sQ)}. Um den Winkel zu bekommen, brauchst du noch ${M('\\sin^{-1}')}.`],
+           [`${T(Q)} = ${tr('sin', fr(`${q}${dot}${sP}`, p))}`, `Vom Sinus zurück zum Winkel geht es mit der <b>Umkehrfunktion</b> ${M('\\sin^{-1}')} (SHIFT + sin).`]])],
       hints: [
         `Suche ein komplettes Paar: <b>${p}</b> und <b>${P}</b> liegen sich gegenüber und sind beide bekannt. Dann hilft der <b>Sinussatz</b>.`,
-        `Sinussatz: ${D(sinLaw(p, q))}. Umgedreht geht auch: ${D(`${fr(sQ, q)} = ${fr(sP, p)}`)}`,
-        `Nach ${M(sQ)} umstellen und ${M('\\sin^{-1}')} anwenden: ${D(`${T(Q)} = ${rhs(T)}`)}`,
+        `Schreib den Sinussatz so, dass der gesuchte Winkel oben links steht: ${D(sinLaw(p, q, true))}<br>Oben: ${M(sQ)} und ${q} (gehören zusammen). Unten: ${M(sP)} und ${p} (gehören zusammen).`,
+        `Erst soll ${M(sQ)} allein stehen. Es wird gerade durch ${M(sP)} geteilt. Das Gegenteil davon ist „mal ${M(sP)}“. Also beide Seiten mal ${M(sP)}: ${D(`${fr(sQ, sP)}${dot}${sP} = ${fr(q, p)}${dot}${sP}`)}`,
+        `Links kürzt sich ${M(sP)} weg. Rechts kommt ${M(sP)} in den Zähler: ${D(`${sQ} = ${fr(`${q}${dot}${sP}`, p)}`)}`,
+        `Das ist erst der Sinus. Für den Winkel selbst nimmst du ${M('\\sin^{-1}')} (SHIFT + sin): ${D(`${T(Q)} = ${rhs(T)}`)}`,
+        N => `Zahlen einsetzen und in den Taschenrechner tippen: ${D(`${T(Q)} = ${rhs(N)}`)}`,
       ],
       traps: [
         [v => v[q] * DEG.sin(v[P]) / v[p], `Das ist erst ${M(sQ)}. Jetzt noch ${M('\\sin^{-1}')} (SHIFT + sin) anwenden!`],
@@ -562,11 +588,13 @@ Object.assign(GEN, {
           [[D('\\gamma = 90^\\circ - \\alpha'), 'Das Dreieck ABC hat keinen rechten Winkel. Nutze die Winkelsumme 180°.'], [D('\\gamma = \\alpha + \\beta'), 'Winkelsumme im Dreieck: α + β + γ = 180°.']]),
         choiceT('Schritt 2: Sinussatz für die Strecke e = AC (von A zum Baum):', D('e = \\frac{g \\cdot \\sin(\\beta)}{\\sin(\\gamma)}'),
           [[D('e = \\frac{g \\cdot \\sin(\\alpha)}{\\sin(\\gamma)}'), 'AC liegt dem Winkel β (bei B) gegenüber – also sin(β) in den Zähler.'],
-           [D('e = \\frac{g \\cdot \\sin(\\gamma)}{\\sin(\\beta)}'), 'Sinussatz: e / sin(β) = g / sin(γ). Mal sin(β) → e = g · sin(β) / sin(γ).']]),
+           [D('e = \\frac{g \\cdot \\sin(\\gamma)}{\\sin(\\beta)}'), `Sinussatz: ${M('\\frac{e}{g} = \\frac{\\sin(\\beta)}{\\sin(\\gamma)}')}. Beide Seiten mal g → ${M('e = \\frac{g \\cdot \\sin(\\beta)}{\\sin(\\gamma)}')}.`]]),
         choiceT('Schritt 3: b steht senkrecht auf dem Ufer. Im rechtwinkligen Dreieck bei A ist e die Hypotenuse. Welche Formel?', D('b = e \\cdot \\sin(\\alpha)'),
           [[D('b = e \\cdot \\cos(\\alpha)'), 'cos liefert das Stück entlang des Ufers. b liegt α gegenüber → sin.'], [D('b = e \\cdot \\tan(\\alpha)'), 'e ist die Hypotenuse → sin, nicht tan.']])],
       hints: [`Erst den fehlenden Winkel: ${D(`\\gamma = 180^\\circ - ${α}^\\circ - ${β}^\\circ = ${γ}^\\circ`)}`,
-        `Gegenüber von γ liegt g – das ist ein komplettes Paar → Sinussatz: ${D(`e = \\frac{${g} \\cdot \\sin(${β}^\\circ)}{\\sin(${γ}^\\circ)} \\approx ${ft(e)}`)} m`,
+        `Gegenüber von γ liegt g, gegenüber von β liegt e. Das sind zwei Paare → Sinussatz, e oben links: ${D('\\frac{e}{g} = \\frac{\\sin(\\beta)}{\\sin(\\gamma)}')}`,
+        `e wird durch g geteilt. Das Gegenteil: beide Seiten mal g. Links kürzt sich g weg: ${D('e = \\frac{g \\cdot \\sin(\\beta)}{\\sin(\\gamma)}')}`,
+        `Zahlen einsetzen: ${D(`e = \\frac{${g} \\cdot \\sin(${β}^\\circ)}{\\sin(${γ}^\\circ)} \\approx ${ft(e)}`)} m`,
         `Breite im rechtwinkligen Dreieck bei A: ${D('b = e \\cdot \\sin(\\alpha)')}`],
       traps: [[v => v.g * DEG.sin(v.β) / DEG.sin(180 - v.α - v.β), 'Das ist die Strecke von A zum Baum (e). Die Breite steht senkrecht: noch · sin(α)!'],
         [v => v.g * DEG.sin(v.β) / DEG.sin(180 - v.α - v.β) * DEG.cos(v.α), 'Das ist das Stück entlang des Ufers (cos). Die Breite liegt α gegenüber → sin.']],
@@ -593,11 +621,13 @@ Object.assign(GEN, {
            [D('\\angle S = 90^\\circ - \\beta'), 'Das ist der Winkel im rechtwinkligen Dreieck bei B, nicht im Dreieck ABS.']]),
         choiceT('Schritt 2: Sinussatz im Dreieck ABS – wie lang ist e = BS?', D('e = \\frac{d \\cdot \\sin(\\alpha)}{\\sin(\\beta - \\alpha)}'),
           [[D('e = \\frac{d \\cdot \\sin(\\beta)}{\\sin(\\beta - \\alpha)}'), 'BS liegt dem Winkel α (bei A) gegenüber – also sin(α) in den Zähler.'],
-           [D('e = \\frac{d \\cdot \\sin(\\beta - \\alpha)}{\\sin(\\alpha)}'), 'Sinussatz: e / sin(α) = d / sin(β − α). Mal sin(α).']]),
+           [D('e = \\frac{d \\cdot \\sin(\\beta - \\alpha)}{\\sin(\\alpha)}'), `Sinussatz: ${M('\\frac{e}{d} = \\frac{\\sin(\\alpha)}{\\sin(\\beta - \\alpha)}')}. Beide Seiten mal d → sin(α) bleibt oben.`]]),
         choiceT('Schritt 3: Im rechtwinkligen Dreieck bei B ist e die Hypotenuse, h liegt β gegenüber:', D('h = e \\cdot \\sin(\\beta)'),
           [[D('h = e \\cdot \\cos(\\beta)'), 'cos liefert die Entfernung von B bis zum Turmfuß. h liegt β gegenüber → sin.'], [D('h = e \\cdot \\sin(\\alpha)'), 'e = BS gehört zum rechtwinkligen Dreieck bei B – dort ist der Winkel β.']])],
       hints: [`Winkel bei S im Dreieck ABS: ${D(`\\beta - \\alpha = ${β - α}^\\circ`)} (bei B liegt dort 180° − β).`,
-        `Sinussatz: ${D(`e = \\frac{${d} \\cdot \\sin(${α}^\\circ)}{\\sin(${β - α}^\\circ)} \\approx ${ft(e)}`)} m`, `Turmhöhe im rechtwinkligen Dreieck bei B: ${D('h = e \\cdot \\sin(\\beta)')}`],
+        `Gegenüber von S liegt d, gegenüber von α liegt e. Sinussatz, e oben links: ${D('\\frac{e}{d} = \\frac{\\sin(\\alpha)}{\\sin(\\beta - \\alpha)}')}`,
+        `e wird durch d geteilt. Das Gegenteil: beide Seiten mal d. Links kürzt sich d weg: ${D('e = \\frac{d \\cdot \\sin(\\alpha)}{\\sin(\\beta - \\alpha)}')}`,
+        `Zahlen einsetzen: ${D(`e = \\frac{${d} \\cdot \\sin(${α}^\\circ)}{\\sin(${β - α}^\\circ)} \\approx ${ft(e)}`)} m`, `Turmhöhe im rechtwinkligen Dreieck bei B: ${D('h = e \\cdot \\sin(\\beta)')}`],
       traps: [[v => v.d * DEG.sin(v.α) / DEG.sin(v.β - v.α), 'Das ist erst die Strecke e = BS. Noch · sin(β) für die Höhe!'],
         [v => v.d * DEG.sin(v.α) / DEG.sin(v.β - v.α) * DEG.sin(v.α), 'Im letzten Schritt gehört sin(β) hin – e liegt im Dreieck bei B.']],
       sketch: (v, L) => SV.ground(270) + SV.box(382, S[1], 26, 270 - S[1], '#e8d8c8') + SV.ln(A, S, 'stroke:#4b4bd6;stroke-width:2.5') +
@@ -751,7 +781,8 @@ const full = N => `${T(t.want)} = ${t.rhs(N)}`;
 
 function hint() {
   if (t.hint === 0) { ['a', 'b', 'c'].forEach(k => t.shown.add(k)); draw(); }
-  if (t.hint < t.hints.length) $('hints').insertAdjacentHTML('beforeend', `<p>${t.hint + 1}. ${t.hints[t.hint++]}</p>`);
+  if (t.hint < t.hints.length) { const h = t.hints[t.hint++]; // a hint may be a function of the number formatter
+    $('hints').insertAdjacentHTML('beforeend', `<p>${t.hint}. ${typeof h === 'function' ? h(num) : h}</p>`); }
   tex();
 }
 
