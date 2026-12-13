@@ -10,63 +10,118 @@
 <style>
   [hidden] { display: none !important; }
   * { box-sizing: border-box; }
-  body { font-family: system-ui, sans-serif; max-width: 760px; margin: 0 auto; padding: .7rem; color: #222; background: #f7f7fa; }
-  header { display: flex; justify-content: space-between; align-items: baseline; gap: .5rem; flex-wrap: wrap; }
-  h1 { margin: .2rem 0 .6rem; font-size: 1.5rem; }
-  #score { font-size: .95rem; color: #555; }
-  .card { background: #fff; border-radius: 12px; padding: .9rem 1rem; margin-bottom: .9rem; box-shadow: 0 1px 4px #0001; }
-  details summary { cursor: pointer; font-weight: 600; min-height: 32px; }
+  :root {
+    color-scheme: light; /* ponytail: light only, sketches and KaTeX colours are hardcoded for a light background */
+    --ac: #4b4bd6; --ac-dark: #3434b0; --ac-soft: #eef0ff; --ink: #1f2140; --muted: #646787;
+    --bg: #f3f4fb; --card: #fff; --line: #dfe1f0; --gold: #f0b400;
+    --ok: #17803d; --ok-bg: #e7f7ec; --bad: #c42b2b; --bad-bg: #fdecec;
+    --r: 14px; --shadow: 0 1px 2px #1f214010, 0 6px 20px #1f21400d;
+  }
+  body { font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; max-width: 760px; margin: 0 auto; padding: .8rem .8rem 2rem;
+    color: var(--ink); background: radial-gradient(circle at 0 0, #e4e6ff 0, transparent 45%), var(--bg); background-attachment: fixed; line-height: 1.45; }
+  header { display: flex; justify-content: space-between; align-items: center; gap: .5rem; flex-wrap: wrap; margin: .2rem 0 .8rem; }
+  h1 { margin: 0; font-size: 1.45rem; letter-spacing: -.02em; display: flex; align-items: center; gap: .5rem; }
+  .logo { display: grid; place-items: center; width: 2.1rem; height: 2.1rem; border-radius: 10px; background: linear-gradient(135deg, #6a6af0, var(--ac-dark)); box-shadow: 0 3px 8px #4b4bd655; }
+  .logo svg { width: 1.3rem; }
+  #score { font-size: .9rem; font-weight: 600; color: var(--ac); background: var(--card); padding: .3rem .75rem; border-radius: 99px; box-shadow: var(--shadow); }
+  #score:empty { display: none; }
+  .card { background: var(--card); border-radius: var(--r); padding: 1rem 1.1rem; margin-bottom: .9rem; box-shadow: var(--shadow); }
+
+  /* Merkhilfe */
+  details summary { cursor: pointer; font-weight: 700; min-height: 32px; display: flex; align-items: center; gap: .5rem; list-style: none; }
+  details summary::-webkit-details-marker { display: none; }
+  details summary::before { content: '📖'; }
+  details summary::after { content: ''; margin-left: auto; width: .55rem; height: .55rem; border: solid var(--muted); border-width: 0 2px 2px 0; transform: rotate(45deg); transition: transform .2s; }
+  details[open] summary::after { transform: rotate(-135deg); }
+  details[open] summary { margin-bottom: .3rem; }
   .merk { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: .5rem; margin-top: .7rem; text-align: center; }
-  .merk div { background: #f1f1f6; border-radius: 8px; padding: .5rem; }
-  .formel { font-size: 1.1rem; background: #f1f1f6; border-radius: 8px; padding: .6rem; text-align: center; margin: .5rem 0; }
-  #topics { display: flex; gap: .4rem; flex-wrap: wrap; margin-bottom: .9rem; }
-  #topics button { flex: 1 1 auto; }
-  #topics button, #levels button { border: 2px solid #4b4bd6; background: #fff; color: #4b4bd6; font-weight: 600; }
-  #topics button[aria-pressed="true"], #levels button[aria-pressed="true"] { background: #4b4bd6; color: #fff; }
-  #levels { display: grid; grid-template-columns: repeat(3, 1fr); gap: .4rem; margin-bottom: .9rem; }
-  #levels button { padding: .3rem; line-height: 1.2; }
-  #levels small { color: #e0a000; font-size: 1.05rem; letter-spacing: 1px; }
-  #prog { font-weight: 600; color: #4b4bd6; }
+  .merk div, .formel { background: var(--ac-soft); border-radius: 10px; padding: .6rem; }
+  .formel { font-size: 1.1rem; text-align: center; margin: .5rem 0; }
+
+  /* Topic and level pickers */
+  #topics { display: flex; flex-wrap: wrap; gap: .3rem; margin-bottom: .9rem; padding: .3rem; background: #e3e5f3; border-radius: var(--r); }
+  #topics button { flex: 1 1 auto; white-space: nowrap; background: transparent; color: var(--muted); font-weight: 600; font-size: clamp(.8rem, 3.6vw, .92rem); padding: .4rem .35rem; border-radius: 10px; }
+  #topics button:hover { color: var(--ink); background: #ffffff80; }
+  #topics button[aria-pressed="true"] { background: var(--card); color: var(--ac); box-shadow: 0 1px 4px #1f21401f; }
+  #levels { display: grid; grid-template-columns: repeat(3, 1fr); gap: .5rem; margin-bottom: .9rem; }
+  #levels button { padding: .5rem .3rem; line-height: 1.25; background: var(--card); border: 2px solid transparent; font-weight: 600; font-size: .92rem; box-shadow: var(--shadow); }
+  #levels button[aria-pressed="true"] { border-color: var(--ac); color: var(--ac); }
+  #levels small { color: var(--gold); font-size: 1.05rem; letter-spacing: 1px; }
+  #prog { font-weight: 700; color: var(--ac); }
+
+  /* Toggle switch */
+  .mode { display: flex; align-items: center; gap: .5rem; justify-content: flex-end; font-size: .92rem; color: var(--muted); cursor: pointer; }
+  .mode input { appearance: none; width: 2.6rem; height: 1.5rem; border-radius: 99px; background: #cfd2e4; position: relative; cursor: pointer; transition: background .2s; margin: 0; }
+  .mode input::after { content: ''; position: absolute; top: 3px; left: 3px; width: calc(1.5rem - 6px); aspect-ratio: 1; border-radius: 50%; background: #fff; box-shadow: 0 1px 3px #0003; transition: transform .2s; }
+  .mode input:checked { background: var(--ac); }
+  .mode input:checked::after { transform: translateX(1.1rem); }
+
+  /* Drawing area: squared paper */
+  .canvas { margin: .6rem -.3rem .2rem; border-radius: 12px; border: 1px solid var(--line);
+    background: linear-gradient(#e9ebf7 1px, transparent 1px) 0 0 / 20px 20px, linear-gradient(90deg, #e9ebf7 1px, transparent 1px) 0 0 / 20px 20px, #fcfcff; overflow: hidden; }
+  .canvas svg { max-width: 520px; margin: 0 auto; }
   .pt { fill: #333; }
-  svg.corners { cursor: pointer; } svg.corners .pt { fill: #4b4bd6; r: 9px; } svg.corners .pt.sel { fill: #f0b400; stroke: #333; stroke-width: 2; r: 12px; }
+  svg.corners { cursor: pointer; } svg.corners .pt { fill: var(--ac); r: 9px; } svg.corners .pt.sel { fill: var(--gold); stroke: #333; stroke-width: 2; r: 12px; }
   .found { fill: #f0b40066; animation: pop .7s ease-out; transform-box: fill-box; transform-origin: center; }
   @keyframes pop { 0% { transform: scale(1.12); fill: #f0b400; } }
-  .mode { display: flex; align-items: center; gap: .4rem; justify-content: flex-end; font-size: .95rem; }
-  .mode input { width: 1.2rem; height: 1.2rem; }
   svg { width: 100%; height: auto; display: block; touch-action: manipulation; }
   svg text { font-size: 21px; font-weight: 600; paint-order: stroke; stroke: #fff; stroke-width: 4px; stroke-linejoin: round; }
-  .side { stroke: #333; stroke-width: 3; stroke-linecap: round; }
+  .side { stroke: #333; stroke-width: 3; stroke-linecap: round; transition: stroke .2s; }
   .on.a { stroke: #d33; } .on.b { stroke: #27c; } .on.c { stroke: #2a2; }
   .t-a { fill: #d33; color: #d33; } .t-b { fill: #27c; color: #27c; } .t-c { fill: #2a2; color: #2a2; }
   .katex { font-size: 1.1em; }
   .f { display: inline-block; white-space: nowrap; vertical-align: middle; margin: .15rem 0; }
   #gopts button, #hints p, #solution, #gq, .formel { overflow-x: auto; overflow-y: hidden; }
-  #gdone li { margin: .3rem 0; }
   .arc { stroke-width: 2; }
   .arc.a { fill: #d3333330; stroke: #d33; } .arc.b { fill: #2277cc30; stroke: #27c; } .arc.c { fill: #22aa2230; stroke: #2a2; }
   .arc.n { fill: #f0b40055; stroke: #c90; }
-  .picking .side:not(.on) { stroke-dasharray: 10 7; stroke: #4b4bd6; }
+  .picking .side:not(.on) { stroke-dasharray: 10 7; stroke: var(--ac); animation: march 1s linear infinite; }
+  @keyframes march { to { stroke-dashoffset: -17; } }
   svg.picking { cursor: pointer; }
-  #task { font-size: 1.1rem; line-height: 1.5; }
-  #guide { background: #eef0ff; border-radius: 8px; padding: .6rem .8rem; margin-top: .6rem; }
-  #gdone { margin: 0 0 .4rem; padding-left: 1.3rem; color: #555; }
-  #gq { margin: .2rem 0 .5rem; font-weight: 600; }
+
+  /* Task and guided steps */
+  #task { font-size: 1.1rem; margin: .8rem 0; }
+  #task small { color: var(--muted); }
+  #guide { background: var(--ac-soft); border-radius: 12px; padding: .75rem .9rem; margin-top: .6rem; border: 1px solid #dfe2ff; }
+  #gdone { margin: 0 0 .5rem; padding: 0; list-style: none; color: var(--muted); font-size: .95rem; }
+  #gdone li { margin: .25rem 0; }
+  #gdone li::first-letter { color: var(--ok); font-weight: 700; }
+  #gq { margin: .2rem 0 .6rem; font-weight: 700; }
   #gopts { display: flex; flex-direction: column; gap: .5rem; }
-  #gopts button { background: #fff; border: 2px solid #4b4bd6; text-align: left; font-size: 1.05rem; }
-  button { font-size: 1rem; min-height: 44px; padding: .5rem .9rem; border: 0; border-radius: 8px; cursor: pointer; background: #e6e6ee; font-family: inherit; color: inherit; }
-  button.primary { background: #4b4bd6; color: #fff; }
+  #gopts button { background: var(--card); border: 2px solid #d4d7f7; text-align: left; font-size: 1.05rem; }
+  #gopts button:hover { border-color: var(--ac); }
+
+  /* Buttons and input */
+  button { font-size: 1rem; min-height: 44px; padding: .5rem .9rem; border: 0; border-radius: 10px; cursor: pointer; background: #ebecf5; font-family: inherit; color: inherit;
+    transition: background .15s, border-color .15s, transform .1s, box-shadow .15s; -webkit-tap-highlight-color: transparent; }
+  button:hover { background: #e0e2f0; }
+  button:active { transform: scale(.97); }
+  button:focus-visible, input:focus-visible, summary:focus-visible { outline: 3px solid #4b4bd666; outline-offset: 2px; }
+  button.primary { background: var(--ac); color: #fff; font-weight: 600; box-shadow: 0 3px 10px #4b4bd640; }
+  button.primary:hover { background: var(--ac-dark); }
   form { display: flex; gap: .5rem; margin-top: .8rem; }
-  form input { flex: 1; min-width: 0; font-size: 1.1rem; padding: .45rem .6rem; border: 2px solid #ccc; border-radius: 8px; }
-  .row { display: flex; gap: .5rem; margin-top: .6rem; }
-  .row button { flex: 1; }
-  #feedback { font-weight: 600; margin-top: .7rem; min-height: 1.3em; }
-  .ok { color: #1a8a1a; } .bad { color: #c22; }
-  #hints p, #solution { background: #fff8e1; border-left: 4px solid #f0b400; padding: .5rem .7rem; margin: .5rem 0; border-radius: 4px; }
-  #solution { background: #e8f5e9; border-color: #2a2; }
+  form input { flex: 1; min-width: 0; font-size: 1.15rem; padding: .5rem .75rem; border: 2px solid var(--line); border-radius: 10px; font-family: inherit; color: inherit; transition: border-color .15s; }
+  form input:focus { border-color: var(--ac); outline: none; }
+  .row { display: grid; grid-template-columns: 1fr 1fr 1.4fr; gap: .5rem; margin-top: .8rem; }
+  .row button { padding: .5rem .4rem; white-space: nowrap; font-size: .95rem; }
+  #hintBtn { background: #fff4cf; color: #7a5a00; } #hintBtn:hover { background: #ffeaa6; }
+  #newBtn { background: var(--ac-soft); color: var(--ac); font-weight: 600; } #newBtn:hover { background: #e0e3ff; }
+  #solBtn { background: transparent; border: 2px solid var(--line); color: var(--muted); } #solBtn:hover { border-color: #c4c7dd; }
+
+  /* Feedback, hints, solution */
+  #feedback { font-weight: 600; margin-top: .8rem; padding: .6rem .8rem; border-radius: 10px; animation: in .3s ease-out; }
+  #feedback:empty { display: none; }
+  #feedback.ok { color: var(--ok); background: var(--ok-bg); }
+  #feedback.bad { color: var(--bad); background: var(--bad-bg); animation: shake .35s; }
+  @keyframes in { from { opacity: 0; transform: translateY(-4px); } }
+  @keyframes shake { 25% { transform: translateX(-5px); } 75% { transform: translateX(5px); } }
+  #hints p, #solution { background: #fff8e1; border-left: 4px solid var(--gold); padding: .55rem .8rem; margin: .6rem 0 0; border-radius: 6px 10px 10px 6px; animation: in .3s ease-out; }
+  #solution { background: var(--ok-bg); border-color: #2a2; }
+  @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
 </style>
 </head>
 <body>
-<header><h1>Trigonometrie-Trainer</h1><span id="score"></span></header>
+<header><h1><span class="logo"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20 20 20 4 5Z" fill="none" stroke="#fff" stroke-width="2.4" stroke-linejoin="round"/><path d="M4 16h4v4" fill="none" stroke="#fff" stroke-width="1.8"/></svg></span>Trigonometrie-Trainer</h1><span id="score"></span></header>
 
 <nav id="topics">
   <button type="button" data-topic="rt">Rechtwinklig</button>
@@ -136,7 +191,7 @@
 <div class="card">
   <label class="mode"><input type="checkbox" id="guided" checked> Schritt für Schritt</label>
   <div id="prog" class="mode" hidden></div>
-  <svg id="tri" viewBox="0 0 460 320"></svg>
+  <div class="canvas"><svg id="tri" viewBox="0 0 460 320"></svg></div>
   <p id="task"></p>
   <div id="guide">
     <ol id="gdone"></ol>
@@ -149,9 +204,9 @@
   </form>
   <div id="feedback" aria-live="polite"></div>
   <div class="row">
-    <button type="button" id="hintBtn">Tipp</button>
+    <button type="button" id="hintBtn">💡 Tipp</button>
     <button type="button" id="solBtn">Lösung</button>
-    <button type="button" id="newBtn">Neue Aufgabe</button>
+    <button type="button" id="newBtn">Neue Aufgabe →</button>
   </div>
   <div id="hints"></div>
   <div id="solution" hidden></div>
@@ -901,6 +956,14 @@ function prog() {
   $('prog').textContent = `Level ${lvl + 1}  ${'●'.repeat(run.n)}${'○'.repeat(FIG_N - run.n)}  🔥 ${streak}`;
 }
 
+// Show feedback and replay its pop/shake animation, even when the class stays the same
+function say(ok, html) {
+  const fb = $('feedback');
+  fb.className = ok ? 'ok' : 'bad'; fb.innerHTML = html;
+  fb.style.animation = 'none'; fb.offsetWidth; fb.style.animation = '';
+  tex();
+}
+
 function finished() {
   run.n++; run.miss += t.miss; score.all++; if (!t.miss) score.ok++;
   $('score').textContent = `${score.ok} / ${score.all} richtig`;
@@ -914,7 +977,7 @@ function finished() {
     if (lvl < LV.length - 1) localStorage.setItem('figLvl', ++lvl);
     levels();
   }
-  $('feedback').className = 'ok'; $('feedback').innerHTML = msg;
+  say(true, msg);
   prog(); $('newBtn').focus();
 }
 
@@ -1023,13 +1086,11 @@ function guide() {
 }
 
 function pick(x) {
-  const s = guided() && t.steps[t.g], fb = $('feedback');
+  const s = guided() && t.steps[t.g];
   if (!s) return;
   const ok = s.side ? x === s.side : s.corners ? s.corners.every(c => x.includes(c)) : s.opts[x].ok;
   if (topic === 'fig') { if (ok) streak++; else { streak = 0; t.miss++; } prog(); }
-  fb.className = ok ? 'ok' : 'bad';
-  fb.innerHTML = ok ? 'Richtig!' + (topic === 'fig' && streak >= 3 ? ` 🔥 ${streak} in Folge` : '') : 'Nicht ganz. ' + (s.opts ? s.opts[x].why : s.why);
-  tex();
+  say(ok, ok ? 'Richtig!' + (topic === 'fig' && streak >= 3 ? ` 🔥 ${streak} in Folge` : '') : 'Nicht ganz. ' + (s.opts ? s.opts[x].why : s.why));
   if (!ok) return;
   if (s.side) t.shown.add(s.side);
   if (s.corners) t.found = true;
@@ -1040,19 +1101,17 @@ function pick(x) {
 
 function check(e) {
   e.preventDefault();
-  const x = parseFloat($('answer').value.replace(',', '.').replace(/[^\d.\-]/g, '')), fb = $('feedback');
-  if (isNaN(x)) { fb.className = 'bad'; fb.textContent = 'Bitte gib eine Zahl ein.'; return; }
+  const x = parseFloat($('answer').value.replace(',', '.').replace(/[^\d.\-]/g, ''));
+  if (isNaN(x)) return say(false, 'Bitte gib eine Zahl ein.');
   // ponytail: tolerance absorbs rounding differences (angle ±0.5°, side ±1 % or ±0.05 cm)
   const tol = isAng(t.want) ? 0.5 : Math.max(0.05, Math.abs(t.answer) * 0.01);
   const ok = Math.abs(x - t.answer) <= tol;
   score.all++; if (ok) score.ok++;
   $('score').textContent = `${score.ok} / ${score.all} richtig`;
-  fb.className = ok ? 'ok' : 'bad';
   const trap = !ok && t.traps.find(tr => Math.abs(x - tr.val) <= Math.max(0.02, Math.abs(tr.val) * 0.01));
-  fb.innerHTML = ok ? `Richtig! ${t.want} ≈ ${show(t.want, t.answer)} 🎉`
-    : trap ? trap.msg : 'Leider falsch. Versuch es nochmal oder hol dir einen Tipp.';
+  say(ok, ok ? `Richtig! ${t.want} ≈ ${show(t.want, t.answer)} 🎉`
+    : trap ? trap.msg : 'Leider falsch. Versuch es nochmal oder hol dir einen Tipp.');
   if (ok) $('newBtn').focus();
-  tex();
 }
 
 $('form').addEventListener('submit', check);
