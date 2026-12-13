@@ -5,7 +5,7 @@ const code = html.match(/<script>([\s\S]*)<\/script>/)[1];
 const { makeTask, DEG } = new Function(code + '\nreturn { makeTask, DEG };')();
 const assert = (c, msg, t) => { if (!c) { console.error(msg, t && { want: t.want, given: t.given, v: t.v, answer: t.answer }); process.exit(1); } };
 
-for (const topic of ['rt', 'sin', 'cos', 'mix', 'story']) {
+for (const topic of ['rt', 'sin', 'cos', 'mix', 'story', 'fig']) {
   for (let n = 0; n < 3000; n++) {
     const t = makeTask(topic);
     assert(isFinite(t.answer), 'answer not finite', t);
@@ -17,7 +17,15 @@ for (const topic of ['rt', 'sin', 'cos', 'mix', 'story']) {
       assert(s.opts.every(o => o.ok || o.why), 'missing why', s);
     }
     if (t.sketch) {
-      assert(!t.sketch(t.v, k => k).includes('NaN'), 'NaN in sketch', t);
+      assert(!t.sketch(t.v, k => k, t).includes('NaN'), 'NaN in sketch', t);
+      if (t.exact) { // fig: answer from rounded givens matches the exact figure, and every tap target exists
+        assert(Math.abs(t.calc(DEG, t.exact) - t.exact[t.want]) < 1e-9, 'fig formula wrong', t);
+        for (const s of t.steps) {
+          if (s.corners) assert(s.corners.every(c => t.pts[c]), 'corner missing', t);
+          if (s.side) assert(t.figSegs[s.side], 'side not drawn: ' + s.side, t);
+          if (s.opts) assert(s.opts.length >= 2, 'too few options', s);
+        }
+      }
       const cot = x => 1 / DEG.tan(x), v = t.v;
       // Independent geometry: river width and tower height via cotangents
       if (t.id === 's6') assert(Math.abs(t.answer - v.g / (cot(v.α) + cot(v.β))) < 1e-6, 's6 width', t);
