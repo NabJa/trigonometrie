@@ -117,6 +117,23 @@
   @keyframes shake { 25% { transform: translateX(-5px); } 75% { transform: translateX(5px); } }
   #hints p, #solution { background: #fff8e1; border-left: 4px solid var(--gold); padding: .55rem .8rem; margin: .6rem 0 0; border-radius: 6px 10px 10px 6px; animation: in .3s ease-out; }
   #solution { background: var(--ok-bg); border-color: #2a2; }
+  /* Umstellen: equation as a balance */
+  #ahist { list-style: none; padding: 0; margin: 0 0 .3rem; color: var(--muted); font-size: .95rem; }
+  #ahist li, #araw { overflow-x: auto; overflow-y: hidden; margin: .15rem 0; }
+  #araw { color: var(--muted); font-size: .9rem; text-align: center; min-height: 1.6em; }
+  .waage { display: grid; grid-template-columns: 1fr auto 1fr; align-items: end; margin: .4rem 0 1.4rem; transform-origin: 50% 100%; }
+  .waage > div { min-width: 0; overflow-x: auto; overflow-y: hidden; text-align: center; font-size: 1.25rem; padding: .5rem .3rem; background: var(--ac-soft); border-bottom: 4px solid var(--ink); }
+  .waage > div:first-child { border-radius: 10px 0 0 0; } .waage > div:last-child { border-radius: 0 10px 0 0; }
+  .waage > span { position: relative; font-size: 1.4rem; font-weight: 700; padding: .5rem .4rem; border-bottom: 4px solid var(--ink); }
+  .waage > span::after { content: ''; position: absolute; left: 50%; top: 100%; transform: translateX(-50%); border: 14px solid transparent; border-top: 0; border-bottom-color: var(--ink); }
+  .waage.wob { animation: wob .5s ease-out; }
+  @keyframes wob { 30% { transform: rotate(-2deg); } 70% { transform: rotate(1.5deg); } }
+  #aops { display: grid; grid-template-columns: repeat(auto-fill, minmax(4.6rem, 1fr)); gap: .4rem; }
+  #aops button { background: var(--card); border: 2px solid #d4d7f7; font-size: 1.1rem; padding: .4rem .3rem; }
+  #aops button:hover { border-color: var(--ac); }
+  #aops .wide { grid-column: span 2; font-size: .95rem; }
+  #aops button:disabled, #undo:disabled { opacity: .45; cursor: default; }
+  #undo { margin-top: .5rem; width: 100%; }
   @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
 </style>
 </head>
@@ -124,6 +141,7 @@
 <header><h1><span class="logo"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20 20 20 4 5Z" fill="none" stroke="#fff" stroke-width="2.4" stroke-linejoin="round"/><path d="M4 16h4v4" fill="none" stroke="#fff" stroke-width="1.8"/></svg></span>Trigonometrie-Trainer</h1><span id="score"></span></header>
 
 <nav id="topics">
+  <button type="button" data-topic="alg">Umstellen</button>
   <button type="button" data-topic="rt">Rechtwinklig</button>
   <button type="button" data-topic="sin">Sinussatz</button>
   <button type="button" data-topic="cos">Kosinussatz</button>
@@ -135,6 +153,12 @@
 
 <details class="card">
   <summary>Merkhilfe</summary>
+  <div data-for="alg">
+    <p><b>Umstellen – die Waage-Regel:</b> Eine Gleichung ist wie eine Waage im Gleichgewicht. Was du <b>links</b> machst, musst du genauso <b>rechts</b> machen. Dann bleibt sie im Gleichgewicht.</p>
+    <p>Um etwas loszuwerden, machst du das <b>Gegenteil</b>:</p>
+    <div class="merk"><div>plus ↔ minus</div><div>mal ↔ geteilt</div><div>hoch 2 ↔ Wurzel</div></div>
+    <p><b>Beispiel:</b> $a = \dfrac{b}{c}$ nach c umstellen. c steht unten im Bruch, also erst beide Seiten <b>mal c</b>: $a \cdot c = b$. Dann beide Seiten <b>geteilt durch a</b>: $c = \dfrac{b}{a}$.</p>
+  </div>
   <div data-for="story">
     <p><b>Textaufgaben – so gehst du vor:</b> Skizze ansehen, rechtwinkliges Dreieck suchen, gegebene und gesuchte Größen markieren, dann die passende Formel wählen.</p>
     <ul>
@@ -185,7 +209,7 @@
     <p>Wann? <b>Zwei Seiten und der Winkel dazwischen</b> (→ dritte Seite) oder <b>alle drei Seiten</b> (→ ein Winkel).</p>
     <p>Umgestellt nach dem Winkel:</p><div class='formel'>$\displaystyle \cos(\alpha) = \frac{b^2 + c^2 - a^2}{2 \cdot b \cdot c}$</div>
   </div>
-  <p>Winkelsumme im Dreieck: α + β + γ = 180°. Stelle den Taschenrechner auf <b>DEG</b> (Grad)!</p>
+  <p data-for="rt sin cos mix story fig">Winkelsumme im Dreieck: α + β + γ = 180°. Stelle den Taschenrechner auf <b>DEG</b> (Grad)!</p>
 </details>
 
 <div class="card">
@@ -193,6 +217,13 @@
   <div id="prog" class="mode" hidden></div>
   <div class="canvas"><svg id="tri" viewBox="0 0 460 320"></svg></div>
   <p id="task"></p>
+  <div id="alg" hidden>
+    <ol id="ahist"></ol>
+    <div id="araw"></div>
+    <div class="waage" id="waage"><div id="aL"></div><span>=</span><div id="aR"></div></div>
+    <div id="aops"></div>
+    <button type="button" id="undo">↶ Zurück</button>
+  </div>
   <div id="guide">
     <ol id="gdone"></ol>
     <p id="gq"></p>
@@ -897,6 +928,100 @@ Object.assign(GEN, {
   },
 });
 
+// ---------- Umstellen (Waage) ----------
+// A side is a sum of terms; a term is sign · (product of n) / (product of d).
+// An atom is a LaTeX string (b, b^2, \sin(\alpha)) or a wrapped side: {sq: side} = √side, {pw: side} = (side)².
+const tm = (n, d = [], s = 1) => ({ s, n, d });
+const atex = (a, hl) => typeof a !== 'string' ? (a.sq ? `\\sqrt{${etex(a.sq, hl)}}` : `\\left(${etex(a.pw, hl)}\\right)^2`)
+  : hl && a.replace('^2', '') === hl ? `{\\color{#d33}${a}}` : a;
+const prodTex = (as, hl) => as.map(a => atex(a, hl)).join(dot) || '1';
+const termTex = (t, hl) => t.d.length ? fr(prodTex(t.n, hl), prodTex(t.d, hl)) : prodTex(t.n, hl);
+const etex = (S, hl) => S.length ? S.map((t, i) => (t.s < 0 ? '-' : i ? '+' : '') + termTex(t, hl)).join(' ') : '0';
+const eqTex = (e, hl) => `${etex(e.L, hl)} = ${etex(e.R, hl)}`;
+const termKey = t => [t.n, t.d].map(as => as.map(a => atex(a)).sort().join('*')).join('/');
+const has = (S, x) => S.some(t => [...t.n, ...t.d].some(a => typeof a === 'string' ? a.replace('^2', '') === x : has(a.sq || a.pw, x)));
+const alone = (S, x) => S.length === 1 && S[0].s > 0 && !S[0].d.length && S[0].n.length === 1 && S[0].n[0] === x;
+const left = (e, x) => alone(e.R, x) ? { L: e.R, R: e.L } : e; // solved form with x on the left, as written in school
+const algDone = (e, x) => alone(e.L, x) && !has(e.R, x) || alone(e.R, x) && !has(e.L, x);
+
+const without = (as, i) => as.filter((_, j) => j !== i);
+const one = S => S.length === 1 && S[0];
+const mulS = (S, x) => S.map(t => { const i = t.d.indexOf(x); return i < 0 ? tm([...t.n, x], t.d, t.s) : tm(t.n, without(t.d, i), t.s); });
+const divS = (S, x) => S.map(t => { const i = t.n.indexOf(x); return i < 0 ? tm(t.n, [...t.d, x], t.s) : tm(without(t.n, i), t.d, t.s); });
+const addS = (S, x, s) => { const k = termKey(tm([x])), i = S.findIndex(t => t.s === -s && termKey(t) === k);
+  return i < 0 ? [...S, tm([x], [], s)] : without(S, i); };
+const sqS = S => { const t = one(S);
+  if (t && t.s > 0 && !t.d.length && t.n.length === 1 && t.n[0].sq) return t.n[0].sq;
+  if (t && [...t.n, ...t.d].every(a => typeof a === 'string' && !a.includes('^'))) { const f = as => as.map(a => a + '^2'); return [tm(f(t.n), f(t.d))]; }
+  return [tm([{ pw: S }])]; };
+const rootS = S => { const t = one(S); // ponytail: √(x²) = x, all quantities here are positive lengths/values
+  if (t && t.s > 0 && !t.d.length && t.n.length === 1 && t.n[0].pw) return t.n[0].pw;
+  if (t && t.s > 0 && [...t.n, ...t.d].every(a => typeof a === 'string' && a.endsWith('^2'))) { const f = as => as.map(a => a.slice(0, -2)); return [tm(f(t.n), f(t.d))]; }
+  return [tm([{ sq: S }])]; };
+const invS = S => { const t = one(S); return t ? [tm(t.d, t.n, t.s)] : null; };
+
+const C = s => `{\\color{#4b4bd6}${s}}`;
+const par = S => S.length > 1 ? `\\left(${etex(S)}\\right)` : etex(S);
+// Ops act on a whole equation; raw(side) shows the step before simplifying, with the new part in colour.
+function algOps(e, kinds) {
+  const atoms = [...new Set([...e.L, ...e.R].flatMap(t => [...t.n, ...t.d]))];
+  const both = f => e => { const L = f(e.L), R = f(e.R); return L && R ? { L, R } : null; };
+  const ops = [];
+  for (const x of atoms) {
+    const X = M(x);
+    if (kinds.includes('+')) ops.push(
+      { lab: `+\\,${x}`, f: both(S => addS(S, x, 1)), raw: S => `${etex(S)} ${C(`+\\,${x}`)}`, why: `Da steht „minus ${X}“. Das Gegenteil davon ist „plus ${X}“.` },
+      { lab: `-\\,${x}`, f: both(S => addS(S, x, -1)), raw: S => `${etex(S)} ${C(`-\\,${x}`)}`, why: `Da steht „plus ${X}“. Das Gegenteil davon ist „minus ${X}“.` });
+    if (kinds.includes('*')) ops.push(
+      { lab: `\\cdot\\,${x}`, f: both(S => mulS(S, x)), raw: S => `${par(S)} ${C(`\\cdot ${x}`)}`, why: `${X} steht unter dem Bruchstrich (geteilt durch ${X}). Das Gegenteil davon ist „mal ${X}“.` },
+      { lab: `:\\,${x}`, late: 1, f: both(S => divS(S, x)), raw: S => `${par(S)} ${C(`: ${x}`)}`, why: `Da steht „mal ${X}“. Das Gegenteil davon ist „geteilt durch ${X}“.` });
+  }
+  if (kinds.includes('r')) ops.push({ lab: '\\sqrt{\\;\\;}', f: both(rootS), raw: S => `${C('\\sqrt{')}${etex(S)}${C('}')}`, why: 'Da steht „hoch 2“. Das Gegenteil davon ist die Wurzel.' },
+    { lab: '(\\ldots)^2', late: 1, f: both(sqS), raw: S => `\\left(${etex(S)}\\right)^${C(2)}`, why: 'Da steht eine Wurzel. Das Gegenteil davon ist „hoch 2“.' });
+  if (kinds.includes('i')) ops.push({ lab: '\\text{Kehrwert}', btn: '⅟ Kehrwert', wide: true, f: both(invS),
+    why: 'Das Gesuchte steht unten im Bruch. Dreh beide Brüche um, dann steht es oben.',
+    no: 'Den Kehrwert kannst du nur bilden, wenn auf jeder Seite ein einzelner Bruch steht.' });
+  return ops;
+}
+
+// Shortest move sequence to isolate x (breadth-first search), or null within cap moves.
+function algPath(e, x, ops, cap) {
+  let front = [[e, []]]; const seen = new Set([eqTex(e)]);
+  // Equal-length paths: try "late" ops (: x, ²) last, so the found path is the school way (bring x up with · x first)
+  const ord = ops.map((_, i) => i).sort((a, b) => (ops[a].late || 0) - (ops[b].late || 0));
+  for (let d = 0; d <= cap; d++) {
+    const next = [];
+    for (const [s, p] of front) {
+      if (algDone(s, x)) return p;
+      if (d < cap) ord.forEach(i => { const n = ops[i].f(s), k = n && eqTex(n);
+        if (n && k.length < 200 && !seen.has(k)) { seen.add(k); next.push([n, [...p, i]]); } });
+    }
+    front = next;
+  }
+  return null;
+}
+
+const ALV = [['pm', 'Plus & Minus'], ['mal', 'Mal'], ['durch', 'Geteilt'], ['trig', 'sin, cos, tan'], ['pyth', 'Pythagoras'], ['ratio', 'Verhältnis']];
+const VARS = [...'abcdhkmnprstuvxyzFV'];
+// Each returns [left side, right side, wanted variable, allowed op kinds]
+const AGEN = {
+  pm: ([a, b, c]) => [[tm([a])], [tm([b]), tm([c], [], any([1, -1]))], any([b, c]), '+-'],
+  mal: ([a, b, c]) => [[tm([a])], [tm([b, c])], any([b, c]), '*/'],
+  durch: ([a, b, c]) => [[tm([a])], [tm([b], [c])], any([b, c]), '*/'],
+  trig: ([a, b]) => [[tm([tr(any(['sin', 'cos', 'tan']), '\\alpha')])], [tm([a], [b])], any([a, b]), '*/'],
+  pyth: ([a, b, c]) => [[tm([c + '^2'])], [tm([a + '^2']), tm([b + '^2'])], any([a, b]), '+-r'],
+  ratio: ([a, b, c, d]) => { const s = Math.random() < .5;
+    return [[tm([a], [b])], [s ? tm([tr('sin', '\\alpha')], [tr('sin', '\\beta')]) : tm([c], [d])], any(s ? [a, b] : [a, b, c, d]), '*/i']; },
+};
+function makeAlg(lvl) {
+  for (;;) {
+    let [L, R, x, kinds] = AGEN[ALV[lvl][0]](shuffle([...VARS]).slice(0, 4));
+    if (Math.random() < .5) [L, R] = [R, L];
+    const eq = { L, R }, ops = algOps(eq, kinds), p = algPath(eq, x, ops, 4);
+    if (p?.length) return { alg: true, eq, x, ops, par: p.length, dist: p.length, next: p[0], moves: 0, hints: 0, hist: [] };
+  }
+}
+
 const KINDS = { fig: LV.map(l => l[0]), story:['s1', 's2', 's3', 's4', 's5', 's6', 's7', 's8'], rt: ['rt'], sin: ['sinSide', 'sinAngle'], cos: ['cosSide', 'cosAngle'], mix: ['sinSide', 'sinAngle', 'cosSide', 'cosAngle'] };
 
 function makeTask(topic, id = any(KINDS[topic])) {
@@ -921,8 +1046,9 @@ function makeTask(topic, id = any(KINDS[topic])) {
 if (typeof document !== 'undefined') {
 const $ = id => document.getElementById(id);
 let t, topic = localStorage.getItem('topic') || 'rt', score = { ok: 0, all: 0 };
-let lvl = +localStorage.getItem('figLvl') || 0, run = { n: 0, miss: 0 }, streak = 0;
-const stars = () => JSON.parse(localStorage.getItem('figStars') || '{}');
+let lvl = +localStorage.getItem(topic + 'Lvl') || 0, run = { n: 0, miss: 0 }, streak = 0;
+const LVS = () => topic === 'fig' ? LV : topic === 'alg' ? ALV : null;
+const stars = () => JSON.parse(localStorage.getItem(topic + 'Stars') || '{}');
 const guided = () => topic === 'fig' || $('guided').checked;
 const num = k => fmt(t.v[k]).replace(',', '{,}') + (isAng(k) ? '^\\circ' : '');
 const show = (k, x) => fmt(x) + t.u(k);
@@ -930,9 +1056,11 @@ const val = k => t.given.includes(k) ? `${k} = ${show(k, t.v[k])}` : k === t.wan
 const tex = () => window.renderMathInElement?.(document.body, { delimiters: [{ left: '$', right: '$', display: false }] });
 
 function newTask() {
-  t = makeTask(topic, topic === 'fig' ? LV[lvl][0] : undefined);
-  const unit = isAng(t.want) ? 'in Grad' : 'in ' + t.u(t.want).trim();
-  $('task').innerHTML = topic === 'fig' ? t.story : t.story ? `${t.story}<br><small>Gib ${t.label(t.want)} ${unit} an, gerundet auf 2 Nachkommastellen.</small>`
+  const alg = topic === 'alg';
+  t = alg ? makeAlg(lvl) : makeTask(topic, topic === 'fig' ? LV[lvl][0] : undefined);
+  const unit = alg ? '' : isAng(t.want) ? 'in Grad' : 'in ' + t.u(t.want).trim();
+  $('task').innerHTML = alg ? `Stelle nach ${M(t.x)} um: ${M(t.x)} soll ganz allein auf einer Seite stehen.<br><small>Tippe an, was du auf <b>beiden</b> Seiten machen willst. Bestwert: ${t.par} ${t.par === 1 ? 'Zug' : 'Züge'}.</small>`
+    : topic === 'fig' ? t.story : t.story ? `${t.story}<br><small>Gib ${t.label(t.want)} ${unit} an, gerundet auf 2 Nachkommastellen.</small>`
     : `Gegeben: ${t.given.map(k => `<span style="white-space:nowrap">${k} = ${show(k, t.v[k])}</span>`).join(', ')}.<br>` +
       `Berechne <b>${t.label(t.want)}</b> (${unit}). Runde auf 2 Nachkommastellen.`;
   ['feedback', 'hints'].forEach(id => $(id).innerHTML = '');
@@ -940,20 +1068,22 @@ function newTask() {
   $('answer').value = '';
   document.querySelectorAll('#topics button').forEach(b => b.setAttribute('aria-pressed', b.dataset.topic === topic));
   document.querySelectorAll('[data-for]').forEach(d => d.hidden = !d.dataset.for.split(' ').includes(topic));
-  $('guided').parentElement.hidden = topic === 'fig';
-  levels(); draw(); guide();
+  $('guided').parentElement.hidden = topic === 'fig' || alg;
+  $('alg').hidden = !alg; $('tri').parentElement.hidden = alg;
+  levels();
+  if (alg) { $('guide').hidden = $('form').hidden = true; algDraw(); } else { draw(); guide(); }
 }
 
 function levels() {
-  const st = stars();
-  $('levels').hidden = topic !== 'fig';
-  $('levels').innerHTML = LV.map(([id, name], i) => { const n = st[id] || 0;
+  const st = stars(), L = LVS();
+  $('levels').hidden = !L; if (!L) return;
+  $('levels').innerHTML = L.map(([id, name], i) => { const n = st[id] || 0;
     return `<button type="button" data-l="${i}" aria-pressed="${i === lvl}">${name}<br><small>${'★'.repeat(n)}${'☆'.repeat(3 - n)}</small></button>`; }).join('');
 }
 
 function prog() {
-  $('prog').hidden = topic !== 'fig';
-  $('prog').textContent = `Level ${lvl + 1}  ${'●'.repeat(run.n)}${'○'.repeat(FIG_N - run.n)}  🔥 ${streak}`;
+  $('prog').hidden = !LVS();
+  $('prog').textContent = `Level ${lvl + 1}  ${'●'.repeat(run.n)}${'○'.repeat(FIG_N - run.n)}  🔥 ${streak}` + (t.alg ? `  · Züge: ${t.moves}` : '');
 }
 
 // Show feedback and replay its pop/shake animation, even when the class stays the same
@@ -964,17 +1094,17 @@ function say(ok, html) {
   tex();
 }
 
-function finished() {
+function finished(msg = t.miss ? `Geschafft! (${t.miss} Fehler)` : 'Perfekt – ohne Fehler! 🎉') {
   run.n++; run.miss += t.miss; score.all++; if (!t.miss) score.ok++;
   $('score').textContent = `${score.ok} / ${score.all} richtig`;
-  let msg = t.miss ? `Geschafft! (${t.miss} Fehler)` : 'Perfekt – ohne Fehler! 🎉';
+  const LV = LVS();
   if (run.n >= FIG_N) {
     // ponytail: star thresholds are a guess (≤1 / ≤4 mistakes per 5 tasks), tune after watching her play
     const n = run.miss <= 1 ? 3 : run.miss <= 4 ? 2 : 1, st = stars(), id = LV[lvl][0];
-    st[id] = Math.max(st[id] || 0, n); localStorage.setItem('figStars', JSON.stringify(st));
+    st[id] = Math.max(st[id] || 0, n); localStorage.setItem(topic + 'Stars', JSON.stringify(st));
     msg = `Level geschafft! ${'⭐'.repeat(n)} ` + (lvl < LV.length - 1 ? `– weiter geht's mit ${LV[lvl + 1][1]}!` : '– alle Level geschafft! 🏆');
     run = { n: 0, miss: 0 };
-    if (lvl < LV.length - 1) localStorage.setItem('figLvl', ++lvl);
+    if (lvl < LV.length - 1) localStorage.setItem(topic + 'Lvl', ++lvl);
     levels();
   }
   say(true, msg);
@@ -1059,6 +1189,9 @@ function fit() {
 const full = N => `${T(t.want)} = ${t.rhs(N)}`;
 
 function hint() {
+  if (t.alg) { if (t.done) return; t.hints++; const o = t.ops[t.next];
+    $('hints').insertAdjacentHTML('beforeend', `<p>${o ? `Probier auf beiden Seiten: ${M(o.lab)}<br>${o.why}` : 'Du bist ziemlich weit weg. Nimm ein paar Züge zurück.'}</p>`);
+    return tex(); }
   if (t.hint === 0) { ['a', 'b', 'c'].forEach(k => t.shown.add(k)); draw(); }
   if (t.hint < t.hints.length) { const h = t.hints[t.hint++]; // a hint may be a function of the number formatter
     $('hints').insertAdjacentHTML('beforeend', `<p>${t.hint}. ${typeof h === 'function' ? h(num) : h}</p>`); }
@@ -1066,6 +1199,9 @@ function hint() {
 }
 
 function solve() {
+  if (t.alg) { if (t.done) return; let e = t.eq; const p = algPath(e, t.x, t.ops, 6) || []; t.hints += 3;
+    $('solution').innerHTML = 'Lösung:<br>' + p.map(i => { const o = t.ops[i], l = D(`${eqTex(e, t.x)} \\quad\\big|\\; ${o.lab}`); e = o.f(e); return l; }).join('<br>') + '<br>' + D(eqTex(left(e, t.x), t.x));
+    $('solution').hidden = false; return tex(); }
   while (t.hint < t.hints.length) hint();
   t.g = t.steps.length; guide();
   $('solution').innerHTML = `Lösung:<br>${D(full(T))}<br>${D('= ' + t.rhs(num))}<br>≈ <b>${show(t.want, t.answer)}</b>`;
@@ -1097,6 +1233,38 @@ function pick(x) {
   if (s.side || s.corners) draw();
   t.g++; guide();
   if (!t.steps[t.g]) topic === 'fig' ? finished() : $('answer').focus();
+}
+
+function algDraw() {
+  const h = t.hist.at(-1);
+  $('ahist').innerHTML = t.hist.map(h => `<li>${D(`${eqTex(h.eq, t.x)} \\quad\\big|\\; ${h.lab}`)}</li>`).join('');
+  $('araw').innerHTML = h?.raw ? `Auf beiden Seiten: ${D(h.raw)}` : '';
+  $('aL').innerHTML = D(etex(t.eq.L, t.x)); $('aR').innerHTML = D(etex(t.eq.R, t.x));
+  $('aops').innerHTML = t.ops.map((o, i) => `<button type="button" data-i="${i}"${o.wide ? ' class="wide"' : ''}${t.done ? ' disabled' : ''}>${o.btn || M(o.lab)}</button>`).join('');
+  $('undo').disabled = t.done || !t.hist.length;
+  prog(); tex();
+}
+
+// ponytail: search depth capped at 6, far-off states just count as "far" (99)
+const algDist = () => { const p = algPath(t.eq, t.x, t.ops, Math.min(6, t.dist + 2)); t.dist = p ? p.length : 99; t.next = p?.[0]; };
+
+function algMove(i) {
+  const o = t.ops[i], e = !t.done && o.f(t.eq);
+  if (t.done) return;
+  if (!e) return say(false, o.no);
+  if (eqTex(e).length > 160) return say(false, 'Die Gleichung wird zu lang. Nimm lieber einen Zug zurück.');
+  t.hist.push({ eq: t.eq, lab: o.lab, raw: o.raw ? `${o.raw(t.eq.L)} = ${o.raw(t.eq.R)}` : '' });
+  t.eq = e; t.moves++;
+  const was = t.dist, X = M(t.x); algDist();
+  const w = $('waage'); w.classList.remove('wob'); w.offsetWidth; w.classList.add('wob');
+  if (!t.dist) {
+    t.done = true; t.eq = left(t.eq, t.x); t.miss = t.moves - t.par + t.hints; streak++; algDraw();
+    return finished(`Geschafft in ${t.moves} ${t.moves === 1 ? 'Zug' : 'Zügen'}! ` + (t.moves <= t.par ? 'Bestwert! ⭐' : `(Bestwert: ${t.par})`));
+  }
+  if (t.dist < was) { streak++; say(true, `Gut, ${X} ist jetzt freier!` + (streak >= 3 ? ` 🔥 ${streak} in Folge` : '')); }
+  else { streak = 0; say(false, t.dist === was ? `Erlaubt, die Waage bleibt im Gleichgewicht. Aber ${X} ist dadurch nicht freier geworden.`
+    : `Erlaubt, aber jetzt ist ${X} weiter weg als vorher. Mit „↶ Zurück“ nimmst du den Zug zurück.`); }
+  algDraw();
 }
 
 function check(e) {
@@ -1138,9 +1306,11 @@ $('tri').onclick = e => {
   if (dist(k) < 60) pick(k);
 };
 $('levels').onclick = e => { const b = e.target.closest('button'); if (b) {
-  lvl = +b.dataset.l; localStorage.setItem('figLvl', lvl); run = { n: 0, miss: 0 }; newTask(); } };
+  lvl = +b.dataset.l; localStorage.setItem(topic + 'Lvl', lvl); run = { n: 0, miss: 0 }; newTask(); } };
+$('aops').onclick = e => { const b = e.target.closest('button'); if (b) algMove(+b.dataset.i); };
+$('undo').onclick = () => { if (t.done || !t.hist.length) return; t.eq = t.hist.pop().eq; algDist(); say(true, 'Zug zurückgenommen.'); algDraw(); };
 $('gopts').onclick = e => { const b = e.target.closest('button'); if (b) pick(+b.dataset.i); };
-$('topics').onclick = e => { const b = e.target.closest('button'); if (b) { topic = b.dataset.topic; localStorage.setItem('topic', topic); newTask(); } };
+$('topics').onclick = e => { const b = e.target.closest('button'); if (b) { topic = b.dataset.topic; localStorage.setItem('topic', topic); lvl = +localStorage.getItem(topic + 'Lvl') || 0; run = { n: 0, miss: 0 }; newTask(); } };
 newTask();
 }
 </script>

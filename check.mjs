@@ -2,7 +2,7 @@
 import { readFileSync } from 'node:fs';
 const html = readFileSync(new URL('./public/index.html', import.meta.url), 'utf8');
 const code = html.match(/<script>([\s\S]*)<\/script>/)[1];
-const { makeTask, DEG } = new Function(code + '\nreturn { makeTask, DEG };')();
+const { makeTask, DEG, makeAlg, ALV, algPath, algDone, eqTex } = new Function(code + '\nreturn { makeTask, DEG, makeAlg, ALV, algPath, algDone, eqTex };')();
 const assert = (c, msg, t) => { if (!c) { console.error(msg, t && { want: t.want, given: t.given, v: t.v, answer: t.answer }); process.exit(1); } };
 
 for (const topic of ['rt', 'sin', 'cos', 'mix', 'story', 'fig']) {
@@ -42,6 +42,29 @@ for (const topic of ['rt', 'sin', 'cos', 'mix', 'story', 'fig']) {
     if (t.kind !== 'rt' && t.kind !== 'story') assert(['α', 'β', 'γ'].every(k => t.tri[k] >= 25 && Math.abs(t.tri[k] - 90) > 5), 'angle range', t);
     // Sinussatz angle: the obtuse alternative must be impossible (unique answer)
     if (t.kind === 'sin' && isA) { const P = t.given[1]; assert(180 - t.answer + t.v[P] >= 180 + 1, 'ambiguous', t); }
+  }
+}
+// Umstellen: every task is solvable, and every move keeps both sides numerically equal
+const ev = (S, v) => S.reduce((acc, t) => acc + t.s * t.n.reduce((p, a) => p * av(a, v), 1) / t.d.reduce((p, a) => p * av(a, v), 1), 0);
+const av = (a, v) => typeof a !== 'string' ? (a.sq ? Math.sqrt(ev(a.sq, v)) : ev(a.pw, v) ** 2) : a.endsWith('^2') ? v[a.slice(0, -2)] ** 2 : v[a];
+const close = (x, y) => Math.abs(x - y) <= 1e-6 * Math.max(1, Math.abs(x));
+for (let lvl = 0; lvl < ALV.length; lvl++) for (let n = 0; n < 1500; n++) {
+  const t = makeAlg(lvl);
+  assert(!algDone(t.eq, t.x) && t.par >= 1 && t.par <= 3, 'alg par', t);
+  assert(!/undefined|NaN/.test(eqTex(t.eq)), 'alg tex', t);
+  // Random values for everything, then the solved form fixes x; the start equation must hold with it
+  let v, e;
+  do {
+    v = {}; for (const k of eqTex(t.eq).match(/\\[a-z]+\(\\[a-z]+\)|[A-Za-z]/g)) v[k] = 1 + Math.random() * 9;
+    e = algPath(t.eq, t.x, t.ops, 4).reduce((e, i) => t.ops[i].f(e), t.eq);
+    v[t.x] = ev(e.L[0]?.n[0] === t.x && e.L.length === 1 ? e.R : e.L, v);
+  } while (!(v[t.x] > 0));
+  assert(close(ev(t.eq.L, v), ev(t.eq.R, v)), 'alg solution wrong ' + eqTex(t.eq) + ' → ' + eqTex(e), t);
+  for (let k = 0, s = t.eq; k < 8; k++) {
+    const n = t.ops[Math.floor(Math.random() * t.ops.length)].f(s); if (!n) continue; s = n;
+    const l = ev(s.L, v), r = ev(s.R, v);
+    // nested roots of a side that is 0 up to float error amplify it (√√1e-14 ≈ 3e-4), real algebra bugs are off by O(1)
+    if (isFinite(l) && isFinite(r)) assert(Math.abs(l - r) <= 1e-2 * Math.max(1, Math.abs(l)), 'alg move breaks equality ' + eqTex(s), t);
   }
 }
 console.log('ok');
