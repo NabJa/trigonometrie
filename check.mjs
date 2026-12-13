@@ -2,7 +2,12 @@
 import { readFileSync } from 'node:fs';
 const html = readFileSync(new URL('./public/index.html', import.meta.url), 'utf8');
 const code = html.match(/<script>([\s\S]*)<\/script>/)[1];
-const { makeTask, DEG, makeAlg, ALV, algPath, algDone, eqTex } = new Function(code + '\nreturn { makeTask, DEG, makeAlg, ALV, algPath, algDone, eqTex };')();
+const { makeTask, DEG, makeAlg, ALV, algPath, algDone, eqTex, calc } = new Function(code + '\nreturn { makeTask, DEG, makeAlg, ALV, algPath, algDone, eqTex, calc };')();
+// Calculator in the answer field
+for (const [src, want] of [['12,5', 12.5], ['12·sin(30)', 6], ['2π', 2 * Math.PI], ['-2^2', -4], ['2^-1', .5], ['3(4+5)', 27], ['√(3²+4²)', 5],
+  ['sin⁻¹(0,5)', 30], ['tan^-1(1)', 45], ['8 ÷ 2 × 4', 16], ['sin(30)^2', .25], ['2sin(30', 1], ['5,2 · sin(40) / sin(65)', 5.2 * DEG.sin(40) / DEG.sin(65)]])
+  if (Math.abs(calc(src) - want) > 1e-9) { console.error('calc', src, calc(src), want); process.exit(1); }
+for (const bad of ['', '2+', 'foo(3)', '1/0', 'sin⁻¹(2)', '3)']) { let ok = false; try { calc(bad); } catch { ok = true; } if (!ok) { console.error('calc accepted', bad); process.exit(1); } }
 const assert = (c, msg, t) => { if (!c) { console.error(msg, t && { want: t.want, given: t.given, v: t.v, answer: t.answer }); process.exit(1); } };
 
 for (const topic of ['rt', 'sin', 'cos', 'mix', 'story', 'fig']) {

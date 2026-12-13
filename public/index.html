@@ -99,7 +99,10 @@
   button:focus-visible, input:focus-visible, summary:focus-visible { outline: 3px solid #4b4bd666; outline-offset: 2px; }
   button.primary { background: var(--ac); color: #fff; font-weight: 600; box-shadow: 0 3px 10px #4b4bd640; }
   button.primary:hover { background: var(--ac-dark); }
-  form { display: flex; gap: .5rem; margin-top: .8rem; }
+  form { display: flex; flex-wrap: wrap; gap: .5rem; margin-top: .8rem; }
+  #keys { flex-basis: 100%; display: grid; grid-template-columns: repeat(8, 1fr); gap: .3rem; }
+  #keys button { min-height: 38px; padding: .2rem; font-size: .9rem; background: #f3f4fa; }
+  #calcOut { flex-basis: 100%; margin: -.2rem 0 0 .3rem; color: var(--muted); min-height: 1.2em; }
   form input { flex: 1; min-width: 0; font-size: 1.15rem; padding: .5rem .75rem; border: 2px solid var(--line); border-radius: 10px; font-family: inherit; color: inherit; transition: border-color .15s; }
   form input:focus { border-color: var(--ac); outline: none; }
   .row { display: grid; grid-template-columns: 1fr 1fr 1.4fr; gap: .5rem; margin-top: .8rem; }
@@ -230,8 +233,10 @@
     <div id="gopts"></div>
   </div>
   <form id="form">
-    <input id="answer" inputmode="decimal" autocomplete="off" placeholder="Antwort" aria-label="Deine Antwort">
+    <input id="answer" inputmode="decimal" autocomplete="off" placeholder="Zahl oder Rechnung" aria-label="Deine Antwort">
     <button class="primary">Prüfen</button>
+    <div id="calcOut" aria-live="polite"></div>
+    <div id="keys"></div>
   </form>
   <div id="feedback" aria-live="polite"></div>
   <div class="row">
@@ -251,6 +256,29 @@ const isAng = k => 'αβγ'.includes(k);
 const rad = d => d * Math.PI / 180, deg = r => r * 180 / Math.PI;
 const DEG = { sin: x => Math.sin(rad(x)), cos: x => Math.cos(rad(x)), tan: x => Math.tan(rad(x)),
               asin: x => deg(Math.asin(x)), acos: x => deg(Math.acos(x)), atan: x => deg(Math.atan(x)) };
+// Calculator for the answer field: + − × ÷ ^ ² ( ) π √ sin cos tan sin⁻¹ … in degrees, "2π" = 2·π. Throws on nonsense.
+const CF = { sin: DEG.sin, cos: DEG.cos, tan: DEG.tan, 'sin⁻¹': DEG.asin, 'cos⁻¹': DEG.acos, 'tan⁻¹': DEG.atan,
+  asin: DEG.asin, acos: DEG.acos, atan: DEG.atan, arcsin: DEG.asin, arccos: DEG.acos, arctan: DEG.atan, '√': Math.sqrt, sqrt: Math.sqrt, wurzel: Math.sqrt };
+function calc(src) {
+  const tk = src.toLowerCase().replace(/,/g, '.').replace(/[×·]/g, '*').replace(/[÷:]/g, '/').replace(/[−–]/g, '-').replace(/²/g, '^2')
+    .replace(/([a-z])\^-1/g, '$1⁻¹').match(/\d+\.?\d*|\.\d+|[a-z]+(⁻¹)?|\S/g) || [];
+  let i = 0;
+  const eat = c => tk[i] === c && ++i;
+  const expr = () => { let v = term(); for (;;) if (eat('+')) v += term(); else if (eat('-')) v -= term(); else return v; };
+  const term = () => { let v = unary(); for (;;) if (eat('*')) v *= unary(); else if (eat('/')) v /= unary();
+    else if (tk[i] && !'+-*/^)'.includes(tk[i])) v *= unary(); else return v; }; // implicit ×: 2π, 3(4+5), 2sin(30)
+  const unary = () => eat('-') ? -unary() : eat('+') ? unary() : pow();
+  const pow = () => { const b = atom(); return eat('^') ? b ** unary() : b; };
+  const atom = () => { const x = tk[i++];
+    if (x === '(') { const v = expr(); eat(')'); return v; } // missing ")" at the end is forgiven
+    if (/^\.?\d/.test(x)) return +x;
+    if (x === 'π' || x === 'pi') return Math.PI;
+    if (CF[x]) return CF[x](atom()); // sin(30)^2 = (sin 30)²
+    throw 0; };
+  const v = expr();
+  if (i < tk.length || !isFinite(v)) throw 0;
+  return v;
+}
 const RAD = { sin: Math.sin, cos: Math.cos, tan: Math.tan, asin: Math.asin, acos: Math.acos, atan: Math.atan };
 const rnd = (lo, hi) => lo + Math.random() * (hi - lo);
 const ri = (lo, hi) => Math.floor(rnd(lo, hi + 1));
@@ -1065,7 +1093,7 @@ function newTask() {
       `Berechne <b>${t.label(t.want)}</b> (${unit}). Runde auf 2 Nachkommastellen.`;
   ['feedback', 'hints'].forEach(id => $(id).innerHTML = '');
   $('solution').hidden = true;
-  $('answer').value = '';
+  $('answer').value = ''; $('calcOut').textContent = '';
   document.querySelectorAll('#topics button').forEach(b => b.setAttribute('aria-pressed', b.dataset.topic === topic));
   document.querySelectorAll('[data-for]').forEach(d => d.hidden = !d.dataset.for.split(' ').includes(topic));
   $('guided').parentElement.hidden = topic === 'fig' || alg;
@@ -1269,8 +1297,7 @@ function algMove(i) {
 
 function check(e) {
   e.preventDefault();
-  const x = parseFloat($('answer').value.replace(',', '.').replace(/[^\d.\-]/g, ''));
-  if (isNaN(x)) return say(false, 'Bitte gib eine Zahl ein.');
+  let x; try { x = calc($('answer').value); } catch { return say(false, 'Bitte gib eine Zahl oder eine Rechnung ein, z. B. 12·sin(35).'); }
   // ponytail: tolerance absorbs rounding differences (angle ±0.5°, side ±1 % or ±0.05 cm)
   const tol = isAng(t.want) ? 0.5 : Math.max(0.05, Math.abs(t.answer) * 0.01);
   const ok = Math.abs(x - t.answer) <= tol;
@@ -1283,6 +1310,14 @@ function check(e) {
 }
 
 $('form').addEventListener('submit', check);
+$('keys').innerHTML = ['sin(', 'cos(', 'tan(', 'sin⁻¹(', 'cos⁻¹(', 'tan⁻¹(', '√(', 'π', '(', ')', '^', '²', '+', '−', '×', '÷']
+  .map(k => `<button type="button" data-k="${k}">${k.length > 1 ? k.replace(/\($/, '') : k}</button>`).join('');
+$('keys').onpointerdown = e => e.preventDefault(); // keep focus (and the phone keyboard) in the answer field
+$('keys').onclick = e => { const b = e.target.closest('button'); if (!b) return;
+  const a = $('answer'); a.setRangeText(b.dataset.k, a.selectionStart, a.selectionEnd, 'end'); a.focus(); a.oninput(); };
+$('answer').oninput = () => { const s = $('answer').value; let r = '';
+  if (!/^\s*[\d.,]*\s*$/.test(s)) try { r = '= ' + fmt(calc(s)); } catch {}
+  $('calcOut').textContent = r; };
 $('hintBtn').onclick = hint;
 $('solBtn').onclick = solve;
 $('newBtn').onclick = newTask;
